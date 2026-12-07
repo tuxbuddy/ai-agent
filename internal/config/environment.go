@@ -285,10 +285,19 @@ func (e *EnvironmentInfo) FormatEnvironmentPrompt() string {
 
 	sb.WriteString("\n")
 
-	// Add OS-specific guidance. 发行族按 /etc/os-release 判定（platform 包
-	// 进程内缓存），OSVersion 字符串仅作回退——Ubuntu/Debian 等此前完全没有指引。
+	// Add OS-specific guidance. 显式 OS（darwin/windows）优先——测试与跨平台
+	// 场景会构造 e.OS；其余按 /etc/os-release 判定发行族（platform 包进程内
+	// 缓存），OSVersion 字符串仅作回退——Ubuntu/Debian 等此前完全没有指引。
 	pkgMgr := platform.DetectDistro().PackageManager()
 	switch {
+	case e.OS == "darwin":
+		sb.WriteString("**Important Notes**:\n")
+		sb.WriteString("- Use `brew` for package management (if installed)\n")
+		sb.WriteString("- Use `launchctl` for service management\n\n")
+	case e.OS == "windows":
+		sb.WriteString("**Important Notes**:\n")
+		sb.WriteString("- Use PowerShell or Command Prompt for commands\n")
+		sb.WriteString("- Path separators use backslash (\\)\n\n")
 	case pkgMgr == "apt" ||
 		strings.Contains(strings.ToLower(e.OSVersion), "ubuntu") ||
 		strings.Contains(strings.ToLower(e.OSVersion), "debian"):
@@ -303,14 +312,6 @@ func (e *EnvironmentInfo) FormatEnvironmentPrompt() string {
 		sb.WriteString("**Important Notes**:\n")
 		sb.WriteString("- Use `yum` or `dnf` for package management\n")
 		sb.WriteString("- Use `systemctl` for service management\n\n")
-	case e.OS == "darwin":
-		sb.WriteString("**Important Notes**:\n")
-		sb.WriteString("- Use `brew` for package management (if installed)\n")
-		sb.WriteString("- Use `launchctl` for service management\n\n")
-	case e.OS == "windows":
-		sb.WriteString("**Important Notes**:\n")
-		sb.WriteString("- Use PowerShell or Command Prompt for commands\n")
-		sb.WriteString("- Path separators use backslash (\\)\n\n")
 	}
 
 	sb.WriteString("**Response Guidelines**:\n")

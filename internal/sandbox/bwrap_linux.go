@@ -10,6 +10,8 @@ import (
 	"strings"
 
 	"golang.org/x/sys/unix"
+
+	"github.com/tuxbuddy/tuxai-agent/internal/platform"
 )
 
 // BwrapBackend implements SandboxBackend using bubblewrap (bwrap).
@@ -69,13 +71,13 @@ func (b *BwrapBackend) BwrapPath() string {
 // It translates SandboxPolicy into bwrap command-line arguments,
 // including seccomp BPF filter passed via --seccomp FD.
 func (b *BwrapBackend) WrapCommand(cmd *exec.Cmd, policy *SandboxPolicy) error {
-	// Ensure AI_TMPDIR is visible inside the sandbox on the non-ClearEnv
+	// Ensure TUXAI_TMPDIR（EnvPrefix 驱动） is visible inside the sandbox on the non-ClearEnv
 	// path. On the ClearEnv path it is set via --setenv inside buildBwrapArgs,
 	// but when bwrap is older than 0.5.0 we rely on cmd.Env being inherited.
 	// Appending it here is safe even if the policy did not whitelist it,
 	// because bwrap forwards cmd.Env literally when --clearenv is absent.
 	if !b.features.ClearEnv {
-		cmd.Env = appendOrReplaceEnv(cmd.Env, "AI_TMPDIR", "/tmp")
+		cmd.Env = appendOrReplaceEnv(cmd.Env, platform.EnvVar("TMPDIR"), "/tmp")
 	}
 
 	args := b.buildBwrapArgs(cmd, policy)
@@ -299,17 +301,17 @@ func (b *BwrapBackend) buildBwrapArgs(cmd *exec.Cmd, policy *SandboxPolicy) []st
 		for k, v := range envMap {
 			args = append(args, "--setenv", k, v)
 		}
-		// Always expose AI_TMPDIR inside the sandbox so skills/scripts that
+		// Always expose TUXAI_TMPDIR（EnvPrefix 驱动） inside the sandbox so skills/scripts that
 		// want a stable, agent-managed scratch path can rely on it regardless
 		// of whether /tmp is a shared bind-mount or an ephemeral tmpfs. The
 		// value is always "/tmp" because that is the in-sandbox mount point;
 		// the host path differs and is not leaked.
-		args = append(args, "--setenv", "AI_TMPDIR", "/tmp")
+		args = append(args, "--setenv", platform.EnvVar("TMPDIR"), "/tmp")
 	}
 	// For older bwrap (<0.5.0): environment is already filtered via cmd.Env
 	// in NewProcess() (FilterEnv), and bwrap inherits the parent's env.
 	// The non-ClearEnv path relies on defaultInheritEnv() including
-	// AI_TMPDIR in its whitelist so the caller can set it in cmd.Env.
+	// TUXAI_TMPDIR（EnvPrefix 驱动） in its whitelist so the caller can set it in cmd.Env.
 
 	// Working directory
 	if cmd.Dir != "" {

@@ -3,10 +3,11 @@ package ui
 import (
 	"os"
 	"path/filepath"
-	"runtime"
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/tuxbuddy/tuxai-agent/internal/applog"
 )
 
 func TestModelInitialization(t *testing.T) {
@@ -264,9 +265,6 @@ func TestModelView(t *testing.T) {
 }
 
 func TestModelCleanup(t *testing.T) {
-	if runtime.GOOS == "darwin" {
-		t.Skip("日志惰性创建时机在 darwin 不稳定；Linux CI 全量运行")
-	}
 	tmpDir := t.TempDir()
 	logPath := filepath.Join(tmpDir, "test.log")
 
@@ -278,8 +276,14 @@ func TestModelCleanup(t *testing.T) {
 	// Cleanup should not panic
 	model.Cleanup()
 
-	// Verify log file was created
-	if _, err := os.Stat(logPath); os.IsNotExist(err) {
-		t.Error("Log file should exist after cleanup")
+	// applog 是进程级 sync.Once：本包内更早的测试可能已先 Init，
+	// 实际生效的日志路径以 applog 为准——断言"该路径的日志文件存在"。
+	effective := applog.Path()
+	if effective == "" {
+		t.Fatal("applog resolved path should be set after NewModel")
 	}
+	if _, err := os.Stat(effective); err != nil {
+		t.Errorf("Log file should exist after cleanup at %s: %v", effective, err)
+	}
+	_ = logPath
 }
