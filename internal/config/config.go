@@ -550,6 +550,15 @@ func LoadConfig(path string) (*AgentConfig, error) {
 		return nil, fmt.Errorf("failed to parse config file: %w", err)
 	}
 
+	// api_key 支持 ${VAR} 环境变量插值（模板 configs/tuxai_agent/config.json
+	// 即使用 ${DEEPSEEK_API_KEY} 形态）；未设置的环境变量保持字面量，
+	// 避免 os.ExpandEnv 静默清空密钥。
+	for name, p := range config.Providers {
+		if strings.Contains(p.APIKey, "${") {
+			config.Providers[name] = expandAPIKey(p)
+		}
+	}
+
 	// Populate environment info at runtime
 	config.environmentInfo = GetEnvironmentInfo()
 
@@ -559,6 +568,20 @@ func LoadConfig(path string) (*AgentConfig, error) {
 	SetGlobalSSRFConfig(BuildSSRFGuardConfig(config.Security))
 
 	return &config, nil
+}
+
+// expandAPIKey 对单个 provider 的 api_key 做 ${VAR} 插值；仅当变量已设置时替换。
+func expandAPIKey(p LLMConfig) LLMConfig {
+	re := regexp.MustCompile(`\$\{([A-Za-z_][A-Za-z0-9_]*)\}`)
+	out := re.ReplaceAllStringFunc(p.APIKey, func(m string) string {
+		key := m[2 : len(m)-1]
+		if v, ok := os.LookupEnv(key); ok {
+			return v
+		}
+		return m
+	})
+	p.APIKey = out
+	return p
 }
 
 // SaveConfig saves configuration to a file

@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"github.com/tuxbuddy/tuxai-agent/pkg/logger"
+
+	"github.com/tuxbuddy/tuxai-agent/internal/platform"
 )
 
 var log *logger.Logger
@@ -283,9 +285,18 @@ func (e *EnvironmentInfo) FormatEnvironmentPrompt() string {
 
 	sb.WriteString("\n")
 
-	// Add OS-specific guidance
+	// Add OS-specific guidance. 发行族按 /etc/os-release 判定（platform 包
+	// 进程内缓存），OSVersion 字符串仅作回退——Ubuntu/Debian 等此前完全没有指引。
+	pkgMgr := platform.DetectDistro().PackageManager()
 	switch {
-	case strings.Contains(strings.ToLower(e.OSVersion), "opencloudos") ||
+	case pkgMgr == "apt" ||
+		strings.Contains(strings.ToLower(e.OSVersion), "ubuntu") ||
+		strings.Contains(strings.ToLower(e.OSVersion), "debian"):
+		sb.WriteString("**Important Notes**:\n")
+		sb.WriteString("- Use `apt`/`dpkg` for package management\n")
+		sb.WriteString("- Use `systemctl` for service management\n\n")
+	case pkgMgr == "dnf" || pkgMgr == "yum" ||
+		strings.Contains(strings.ToLower(e.OSVersion), "opencloudos") ||
 		strings.Contains(strings.ToLower(e.OSVersion), "centos") ||
 		strings.Contains(strings.ToLower(e.OSVersion), "rhel") ||
 		strings.Contains(strings.ToLower(e.OSVersion), "red hat"):
