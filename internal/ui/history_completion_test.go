@@ -4,6 +4,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"runtime"
 	"testing"
 
 	"github.com/tuxbuddy/tuxai-agent/internal/terminal"
@@ -164,6 +165,9 @@ func TestGetCompletions(t *testing.T) {
 // TestRelativePathCompletion tests that relative path completion works
 // when PTY shell is in a different directory than the program's cwd
 func TestRelativePathCompletion(t *testing.T) {
+	if runtime.GOOS == "darwin" {
+		t.Skip("依赖 /proc/<pid>/cwd 的 PTY 目录探测，darwin 无 /proc；Linux CI 全量运行")
+	}
 	// Create a temporary directory structure
 	tmpDir, err := os.MkdirTemp("", "completion-test-")
 	if err != nil {

@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/tuxbuddy/tuxai-agent/internal/config"
+
+	"github.com/tuxbuddy/tuxai-agent/internal/platform"
 )
 
 // Default base URLs for known providers
@@ -86,11 +88,11 @@ func NewClientFromConfig(provider config.ProviderType, cfg *config.LLMConfig, sy
 }
 
 // resolveRequestTimeout determines the per-request upper deadline for LLM
-// calls (IK2CN6). Precedence: AI_LLM_REQUEST_TIMEOUT_SEC env > config
+// calls (IK2CN6). Precedence: TUXAI_LLM_REQUEST_TIMEOUT_SEC env > config
 // request_timeout > DefaultRequestTimeout. A value <= 0 anywhere falls back
 // to the next level. Negative/invalid env values are ignored.
 func resolveRequestTimeout(cfgSec int) time.Duration {
-	if sec := envTimeoutSec("AI_LLM_REQUEST_TIMEOUT_SEC"); sec > 0 {
+	if sec := envTimeoutSec(platform.EnvVar("LLM_REQUEST_TIMEOUT_SEC")); sec > 0 {
 		return time.Duration(sec) * time.Second
 	}
 	if cfgSec > 0 {

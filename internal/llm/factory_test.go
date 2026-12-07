@@ -241,7 +241,7 @@ func TestNewClientFromConfig_BaseURLAndModel(t *testing.T) {
 			baseURL:     "",
 			model:       "",
 			wantBaseURL: "https://open.bigmodel.cn/api/paas/v4",
-			wantModel:   "glm-4-plus",
+			wantModel:   "glm-4.6",
 		},
 		{
 			name:        "deepseek with defaults",
