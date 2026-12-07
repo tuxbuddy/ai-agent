@@ -1,0 +1,15 @@
+tuxai-agent
+Copyright (C) 2026 The tuxai-agent Authors
+
+This program is free software; you can redistribute it and/or modify
+it under the terms of the GNU General Public License version 2 as
+published by the Free Software Foundation. See the LICENSE file in
+the root of this repository for the full license text.
+
+This product includes software licensed under other terms:
+
+- Go dependencies: see go.sum for the full list.
+  Each Go module retains its original upstream license; this project does
+  not re-license them. When redistributed as part of tuxai-agent binaries,
+  the combined work is offered under GPL v2 (this LICENSE), without
+  altering the upstream module licenses.
