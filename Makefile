@@ -1,6 +1,7 @@
 .PHONY: all build build-release clean test run help \
         install install-agent install-platform \
-        uninstall uninstall-agent uninstall-platform
+        uninstall uninstall-agent uninstall-platform \
+        package-deb package-rpm
 
 # Project info
 BINARY_NAME=tuxai
@@ -214,6 +215,18 @@ endif
 else
 SUDO ?=
 endif
+
+## package-deb: Build .deb via nfpm (requires nfpm: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest)
+package-deb: build-release
+	@command -v nfpm >/dev/null 2>&1 || { echo "nfpm 未安装：go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest"; exit 1; }
+	@mkdir -p dist
+	ARCH=$$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/') nfpm package -p deb -f nfpm.yaml -t dist/tuxai-agent_$(VERSION)_$$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').deb
+
+## package-rpm: Build .rpm via nfpm
+package-rpm: build-release
+	@command -v nfpm >/dev/null 2>&1 || { echo "nfpm 未安装：go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest"; exit 1; }
+	@mkdir -p dist
+	ARCH=$$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/') nfpm package -p rpm -f nfpm.yaml -t dist/tuxai-agent-$(VERSION).$$(uname -m | sed 's/x86_64/x86_64/;s/aarch64/aarch64/').rpm
 
 ## install-agent: Simulate package install of tuxai-agent on this host
 install-agent: install-platform
