@@ -25,7 +25,6 @@ import (
 	"github.com/tuxbuddy/ai-agent/internal/memory"
 	"github.com/tuxbuddy/ai-agent/internal/session"
 	"github.com/tuxbuddy/ai-agent/internal/skills"
-	"github.com/tuxbuddy/ai-agent/internal/terminal"
 	"github.com/tuxbuddy/ai-agent/pkg/logger"
 )
 
@@ -79,7 +78,6 @@ func Init(cliLogPath string, cfg *config.AgentConfig) (string, error) {
 		// add a new package with package-level `var log`, also add a
 		// SetLogger call here.
 		main := logger.Default().WithModule("app")
-		terminal.SetLogger(main)
 		agent.SetLogger(main) // also fans out to executor + subagent
 		config.SetLogger(main)
 		session.SetLogger(main)

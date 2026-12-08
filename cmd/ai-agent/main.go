@@ -12,9 +12,7 @@ import (
 	"github.com/tuxbuddy/ai-agent/internal/platform"
 	"github.com/tuxbuddy/ai-agent/internal/sandbox"
 	"github.com/tuxbuddy/ai-agent/internal/shell"
-	"github.com/tuxbuddy/ai-agent/internal/ui"
 
-	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
 )
@@ -49,7 +47,6 @@ Description:
 Options:
   -config string  Path to agent config file (default: %s)
   -log string     Path to debug log file (overrides agent_log_file in config)
-  -ui string      UI mode: "ptyshell" (default) or "tui" (Bubble Tea TUI, deprecated)
   -shell string   Shell path for ptyshell mode (default: $SHELL)
   -h, --help      Show this help message
   -v, --version   Show version information
@@ -198,25 +195,11 @@ func main() {
 		}
 	}
 
-	// Parse command line flags
+	// Parse command line flags（弃用的 Bubble Tea TUI 已移除，ptyshell 是唯一形态）
 	configPath := flag.String("config", getDefaultConfigPath(), "Path to agent config file (optional)")
 	logPath := flag.String("log", "", "Path to debug log file")
-	noMouse := flag.Bool("no-mouse", false, "Disable mouse capture (useful for nested terminals)")
-	uiMode := flag.String("ui", "ptyshell", "UI mode: \"ptyshell\" (default) or \"tui\" (Bubble Tea TUI)")
-	shellPath := flag.String("shell", "", "Shell path for ptyshell mode (default: $SHELL)")
+	shellPath := flag.String("shell", "", "Shell path (default: $SHELL)")
 	flag.Parse()
-
-	// Also check environment variable for UI mode
-	// <ENV_PREFIX>_UI=tui (e.g. AI_UI / AI_UI) to use Bubble Tea TUI mode
-	if envUI, ok := platform.LookupEnvCompat("UI"); ok && envUI != "" {
-		*uiMode = envUI
-	}
-
-	// Also check environment variable for no-mouse mode
-	// <ENV_PREFIX>_NO_MOUSE=1 or <ENV_PREFIX>_DISABLE_MOUSE=1
-	if platform.GetenvCompat("NO_MOUSE") == "1" || platform.GetenvCompat("DISABLE_MOUSE") == "1" {
-		*noMouse = true
-	}
 
 	// Initialise the global file logger as early as possible so that
 	// every subsystem (agent, terminal, config, ...) writes to the same
@@ -231,47 +214,15 @@ func main() {
 		fmt.Fprintf(os.Stderr, "%s[!] file logging disabled: %v%s\n", "\x1b[33m", err, "\x1b[0m")
 	}
 
-	// Route to PTY shell mode (default)
-	if *uiMode == "ptyshell" {
-		s, err := shell.NewPTYShell(*configPath, *shellPath)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "Failed to initialize PTY shell: %v\n", err)
-			os.Exit(1)
-		}
-		defer s.Close()
-		if err := s.Run(); err != nil {
-			// Shell process exited — this is normal
-			_ = err
-		}
-		return
-	}
-
-	// Show loading message (will be cleared when TUI enters alt screen)
-	// Deprecated: TUI mode is being phased out in favor of PTY Shell mode.
-	// Use -ui=ptyshell (default) for the recommended experience.
-	fmt.Fprintf(os.Stderr, "Loading... (note: TUI mode is deprecated, use -ui=ptyshell instead)\n")
-
-	// Create the model
-	model, err := ui.NewModel(*logPath, *configPath)
+	// PTY shell（唯一交互形态）
+	s, err := shell.NewPTYShell(*configPath, *shellPath)
 	if err != nil {
-		fmt.Printf("Error initializing application: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Failed to initialize PTY shell: %v\n", err)
 		os.Exit(1)
 	}
-
-	// Create the program
-	// Enable mouse for wheel scrolling by default, unless disabled for nested terminal compatibility
-	// For text selection in mouse mode, hold Shift while selecting (most terminals support Shift+Click to bypass mouse capture)
-	opts := []tea.ProgramOption{
-		tea.WithAltScreen(),
-	}
-	if !*noMouse {
-		opts = append(opts, tea.WithMouseCellMotion())
-	}
-	p := tea.NewProgram(model, opts...)
-
-	// Run the program
-	if _, err := p.Run(); err != nil {
-		fmt.Printf("Error: %v\n", err)
-		os.Exit(1)
+	defer s.Close()
+	if err := s.Run(); err != nil {
+		// Shell process exited — this is normal
+		_ = err
 	}
 }

@@ -119,12 +119,6 @@ test-glm-short:
 	@echo "✅ Quick GLM tests complete"
 
 
-## test-ui: Run UI tests only
-test-ui:
-	@echo "🧪 Running UI tests..."
-	$(GOTEST) -v ./internal/ui/...
-	@echo "✅ UI tests complete"
-
 ## run: Build and run the terminal (without agent)
 run: build
 	@echo "🚀 Starting terminal..."
