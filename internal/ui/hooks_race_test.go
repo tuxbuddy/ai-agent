@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/creack/pty"
+	"sync"
 )
 
 // TestHooksRaceCondition tests that shell hooks work correctly even when
@@ -58,7 +59,9 @@ PS1='test$ '
 			done <- false
 		}()
 
-		// Buffer to collect output
+		// Buffer to collect output（mu 保护：后台 reader 与主 goroutine
+		// 的 output.String() 并发访问 strings.Builder 是数据竞争）
+		var mu sync.Mutex
 		var output strings.Builder
 
 		// Read output in background
@@ -69,7 +72,9 @@ PS1='test$ '
 				if err != nil {
 					return
 				}
+				mu.Lock()
 				output.WriteString(string(buf[:n]))
+				mu.Unlock()
 			}
 		}()
 
@@ -96,7 +101,9 @@ PS1='test$ '
 		time.Sleep(500 * time.Millisecond)
 
 		// Check output
+		mu.Lock()
 		out := output.String()
+		mu.Unlock()
 		t.Logf("PTY output: %q", out)
 
 		// Verify precmd signal was received (hooks are working)
@@ -112,7 +119,9 @@ PS1='test$ '
 		}
 		time.Sleep(300 * time.Millisecond)
 
+		mu.Lock()
 		out = output.String()
+		mu.Unlock()
 		if strings.Contains(out, "__smart_shell_precmd") && strings.Contains(out, "user_prompt_command") {
 			t.Logf("SUCCESS: Both user's PROMPT_COMMAND and our hooks are present")
 		} else {

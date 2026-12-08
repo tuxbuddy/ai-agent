@@ -90,6 +90,12 @@ func NewOutputWatchdog(writer io.Writer, opts ...OutputWatchdogOption) *OutputWa
 // tracking total bytes written. If the limit is exceeded, further writes
 // are silently dropped and an error state is set.
 func (w *OutputWatchdog) Write(p []byte) (n int, err error) {
+	// mu 串行化 Write：并发输出（多 reader 同步转发）下 bytes.Buffer
+	// 非并发安全（-race 实测数据竞争）。fast-path 的 exceeded 检查放锁外，
+	// 仅是无锁的快速丢弃；精确判定在锁内重做。
+	w.mu.Lock()
+	defer w.mu.Unlock()
+
 	if w.exceeded.Load() {
 		// Already exceeded — silently discard to avoid blocking the process
 		return len(p), nil
