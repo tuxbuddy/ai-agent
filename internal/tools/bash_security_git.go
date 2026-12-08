@@ -88,10 +88,10 @@ const (
 // tokenization is *not* applied here — we operate on the raw command
 // string, which is what the LLM proposed):
 //
-//   git -c key=value [...]
-//   git -ckey=value  [...]                 # GNU-style joined short opt
-//   git --config-env=key=ENVVAR [...]
-//   git --config-env key=ENVVAR [...]
+//	git -c key=value [...]
+//	git -ckey=value  [...]                 # GNU-style joined short opt
+//	git --config-env=key=ENVVAR [...]
+//	git --config-env key=ENVVAR [...]
 //
 // Decision: any dangerous key → Severe block. Non-dangerous keys are
 // not flagged here (they fall through to the normal permission rules).
@@ -132,9 +132,10 @@ func checkGitInlineConfig(command string) *SecurityViolation {
 // checkGitRemoteExec implements SPEC E2.
 //
 // Recognized shapes:
-//   git ... --upload-pack=<cmd>     (or --upload-pack <cmd>)
-//   git ... --receive-pack=<cmd>    (or --receive-pack <cmd>)
-//   git ... --exec=<cmd>            (or --exec <cmd>)
+//
+//	git ... --upload-pack=<cmd>     (or --upload-pack <cmd>)
+//	git ... --receive-pack=<cmd>    (or --receive-pack <cmd>)
+//	git ... --exec=<cmd>            (or --exec <cmd>)
 //
 // Decision: always Severe block. These flags only have legitimate use
 // when bridging to a non-default remote git binary, which we don't

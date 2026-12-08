@@ -44,6 +44,8 @@ github.com/muesli/cancelreader v0.2.2 h1:3I4Kt4BQjOR54NavqnDogx/MIoWBFa0StPA8ELU
 github.com/muesli/cancelreader v0.2.2/go.mod h1:3XuTXfFS2VjM+HTLZY9Ak0l6eUKfijIfMUZ4EgX0QYo=
 github.com/muesli/termenv v0.16.0 h1:S5AlUN9dENB57rsbnkPyfdGuWIlkmzJjbFf0Tf5FWUc=
 github.com/muesli/termenv v0.16.0/go.mod h1:ZRfOIKPFDYQoDFF4Olj7/QJbW60Ol/kL1pU3VfY/Cnk=
+github.com/oagentkit/guardx v0.30.1 h1:w1k/L3Z6sSfoOMDk6eRn8+HVof1oZEMUxiEAt/DeCBg=
+github.com/oagentkit/guardx v0.30.1/go.mod h1:iM4UEDE7q1IO47lTWh937wuJUaXiPQb78nJrORWEkiU=
 github.com/oekit/concurrency v0.44.1 h1:fdyQGvqiU4kEKEZ0hUhQVsHkWhtDttVdENQoOe20Gy4=
 github.com/oekit/concurrency v0.44.1/go.mod h1:9rsGVWHEiFJj9eODxMIc2yohnJZbrtrLg0M3x302408=
 github.com/oekit/logx/sink v0.1.4 h1:DPkojt/l8IVOhOxs/NAnWfnZI2GaVz2NtCVqIdV3Dis=

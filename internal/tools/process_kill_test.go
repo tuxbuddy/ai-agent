@@ -207,9 +207,9 @@ func TestParseSpaceSeparatedPIDs(t *testing.T) {
 		{"123 456", 2},
 		{"123 456 789", 3},
 		{" 123  456 ", 2},
-		{"0", 0},    // 0 is not a valid PID
-		{"-1", 0},   // negative PIDs ignored
-		{"abc", 0},  // non-numeric ignored
+		{"0", 0},   // 0 is not a valid PID
+		{"-1", 0},  // negative PIDs ignored
+		{"abc", 0}, // non-numeric ignored
 	}
 
 	for _, tt := range tests {

@@ -217,12 +217,12 @@ func TestCheckEncodingObfuscation(t *testing.T) {
 
 	safe := []string{
 		"echo hello",
-		"base64 file.txt",       // encoding (not decoding + piping)
-		"python -c 'print(1)'",  // simple print, no exec/eval
-		"ruby -c syntax.rb",     // -c is check syntax, not -e
-		"perl -v",               // version check
-		"xxd file.bin",          // dump, not reverse decode+pipe
-		"printf 'hello world'",  // plain text
+		"base64 file.txt",      // encoding (not decoding + piping)
+		"python -c 'print(1)'", // simple print, no exec/eval
+		"ruby -c syntax.rb",    // -c is check syntax, not -e
+		"perl -v",              // version check
+		"xxd file.bin",         // dump, not reverse decode+pipe
+		"printf 'hello world'", // plain text
 	}
 	for _, cmd := range safe {
 		v := checkEncodingObfuscation(cmd)
@@ -238,10 +238,10 @@ func TestCheckEncodingObfuscation(t *testing.T) {
 
 func TestCheckTildeExpansion(t *testing.T) {
 	tests := []struct {
-		name     string
-		command  string
-		wantNil  bool
-		severe   bool
+		name    string
+		command string
+		wantNil bool
+		severe  bool
 	}{
 		{"~root access", "ls ~root/", false, true},
 		{"~admin access", "cat ~admin/.bashrc", false, true},
@@ -319,9 +319,9 @@ func TestCheckSymlinkAttack(t *testing.T) {
 	safe := []string{
 		"ln -s /usr/lib/libfoo.so /usr/local/lib/libfoo.so",
 		"ln -s ../config.json ./config.json",
-		"ln file1.txt file2.txt",  // hard link, not symlink
-		"ls -la /etc/passwd",      // reading, not creating symlink
-		"cat /root/.bashrc",       // reading, not symlinking
+		"ln file1.txt file2.txt", // hard link, not symlink
+		"ls -la /etc/passwd",     // reading, not creating symlink
+		"cat /root/.bashrc",      // reading, not symlinking
 	}
 	for _, cmd := range safe {
 		v := checkSymlinkAttack(cmd)
@@ -706,10 +706,10 @@ func TestAnalyzeCommandSecurity_P1Checks(t *testing.T) {
 func TestSecurityViolation_CategoryAssignment(t *testing.T) {
 	// Verify each new check assigns the correct category
 	tests := []struct {
-		name     string
-		command  string
+		name    string
+		command string
 		checkFn func(string) *SecurityViolation
-		wantCat  SecurityCategory
+		wantCat SecurityCategory
 	}{
 		{"parameter expansion → injection", "echo ${!var}", checkParameterExpansion, CategoryInjection},
 		{"argument injection → injection", "find /tmp -exec rm {} \\;", checkArgumentInjection, CategoryInjection},

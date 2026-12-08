@@ -40,12 +40,12 @@ const (
 type SecurityCategory string
 
 const (
-	CategoryInjection    SecurityCategory = "injection"     // Command/code injection
-	CategoryObfuscation  SecurityCategory = "obfuscation"   // Obfuscation to hide intent
-	CategoryExfiltration SecurityCategory = "exfiltration"  // Data exfiltration
-	CategoryEscalation   SecurityCategory = "escalation"    // Privilege escalation
-	CategoryFileSystem   SecurityCategory = "filesystem"    // Dangerous filesystem operations
-	CategoryParsing      SecurityCategory = "parsing"       // Parsing ambiguity/confusion
+	CategoryInjection    SecurityCategory = "injection"    // Command/code injection
+	CategoryObfuscation  SecurityCategory = "obfuscation"  // Obfuscation to hide intent
+	CategoryExfiltration SecurityCategory = "exfiltration" // Data exfiltration
+	CategoryEscalation   SecurityCategory = "escalation"   // Privilege escalation
+	CategoryFileSystem   SecurityCategory = "filesystem"   // Dangerous filesystem operations
+	CategoryParsing      SecurityCategory = "parsing"      // Parsing ambiguity/confusion
 )
 
 // SecurityViolation represents a single security issue found in a command.

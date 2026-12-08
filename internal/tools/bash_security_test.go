@@ -69,9 +69,9 @@ func TestCheckDangerousVariables(t *testing.T) {
 
 func TestCheckShellMetacharacters(t *testing.T) {
 	dangerous := []string{
-		`echo -e "\x72\x6d"`,           // hex escape
-		`echo -e "\162\155"`,           // octal escape (3-digit)
-		`$'\x72\x6d' /tmp/test`,        // ANSI-C quoting with hex
+		`echo -e "\x72\x6d"`,    // hex escape
+		`echo -e "\162\155"`,    // octal escape (3-digit)
+		`$'\x72\x6d' /tmp/test`, // ANSI-C quoting with hex
 	}
 	for _, cmd := range dangerous {
 		v := checkShellMetacharacters(cmd)
@@ -95,9 +95,9 @@ func TestCheckShellMetacharacters(t *testing.T) {
 
 func TestCheckControlCharacters(t *testing.T) {
 	dangerous := []string{
-		"echo hello\x01world",   // SOH
-		"cat file\x00name",     // NULL
-		"ls\x08 -la",           // backspace
+		"echo hello\x01world", // SOH
+		"cat file\x00name",    // NULL
+		"ls\x08 -la",          // backspace
 	}
 	for _, cmd := range dangerous {
 		v := checkControlCharacters(cmd)
@@ -107,8 +107,8 @@ func TestCheckControlCharacters(t *testing.T) {
 	}
 
 	safe := []string{
-		"echo hello\tworld",  // tab is OK
-		"echo hello\nworld",  // newline is OK (caught by newline check)
+		"echo hello\tworld", // tab is OK
+		"echo hello\nworld", // newline is OK (caught by newline check)
 		"normal command",
 		"ls -la /tmp",
 	}
@@ -122,9 +122,9 @@ func TestCheckControlCharacters(t *testing.T) {
 
 func TestCheckUnicodeWhitespace(t *testing.T) {
 	dangerous := []string{
-		"echo\u00a0hello",     // non-breaking space
-		"ls\u2003-la",         // em space
-		"cat\u2009file.txt",   // thin space
+		"echo\u00a0hello",   // non-breaking space
+		"ls\u2003-la",       // em space
+		"cat\u2009file.txt", // thin space
 	}
 	for _, cmd := range dangerous {
 		v := checkUnicodeWhitespace(cmd)
@@ -137,7 +137,7 @@ func TestCheckUnicodeWhitespace(t *testing.T) {
 		"echo hello world",
 		"ls -la\t/tmp",
 		"git status",
-		"rm\u200bfile",  // zero-width space is not a space character (caught by control chars if needed)
+		"rm\u200bfile", // zero-width space is not a space character (caught by control chars if needed)
 	}
 	for _, cmd := range safe {
 		v := checkUnicodeWhitespace(cmd)
@@ -212,7 +212,7 @@ func TestCheckNewlineInjection(t *testing.T) {
 
 	safe := []string{
 		"echo hello",
-		"cat <<EOF\nhello\nEOF",  // here-doc is OK
+		"cat <<EOF\nhello\nEOF", // here-doc is OK
 		"simple command",
 	}
 	for _, cmd := range safe {
@@ -277,8 +277,8 @@ func TestCheckInputRedirection(t *testing.T) {
 
 func TestCheckObfuscatedFlags(t *testing.T) {
 	dangerous := []string{
-		"rm \u2013rf /tmp",  // en-dash instead of hyphen
-		"ls \u2014la",       // em-dash instead of hyphen
+		"rm \u2013rf /tmp",   // en-dash instead of hyphen
+		"ls \u2014la",        // em-dash instead of hyphen
 		"rm --\u0430ll /tmp", // Cyrillic "а" (U+0430) look-alike inside flag name
 	}
 	for _, cmd := range dangerous {
@@ -358,8 +358,8 @@ func TestCheckIncompleteCommand(t *testing.T) {
 func TestCheckCommentQuoteDesync(t *testing.T) {
 	// Unmatched quotes
 	dangerous := []string{
-		`echo "hello`,           // unmatched double quote
-		"echo 'hello",           // unmatched single quote
+		`echo "hello`, // unmatched double quote
+		"echo 'hello", // unmatched single quote
 	}
 	for _, cmd := range dangerous {
 		v := checkCommentQuoteDesync(cmd)

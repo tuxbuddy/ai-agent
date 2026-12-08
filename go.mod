@@ -11,6 +11,7 @@ require (
 	github.com/hinshun/vt10x v0.0.0-20220301184237-5011da428d02
 	github.com/mattn/go-runewidth v0.0.19
 	github.com/muesli/termenv v0.16.0
+	github.com/oagentkit/guardx v0.30.1
 	github.com/oekit/concurrency v0.44.1
 	github.com/oekit/logx/sink v0.1.4
 	golang.org/x/sys v0.37.0

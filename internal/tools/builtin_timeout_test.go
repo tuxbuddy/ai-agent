@@ -13,12 +13,12 @@ func TestCommandExecTool_Timeout(t *testing.T) {
 	ctx := context.Background()
 
 	tests := []struct {
-		name           string
-		params         map[string]interface{}
-		expectTimeout  bool
-		expectError    bool
-		minDuration    time.Duration
-		maxDuration    time.Duration
+		name          string
+		params        map[string]interface{}
+		expectTimeout bool
+		expectError   bool
+		minDuration   time.Duration
+		maxDuration   time.Duration
 	}{
 		{
 			name: "Command completes within default timeout",
@@ -114,7 +114,7 @@ func TestCommandExecTool_ContextCancellation(t *testing.T) {
 
 	// Create a context that we'll cancel after 1 second
 	ctx, cancel := context.WithCancel(context.Background())
-	
+
 	// Cancel after 1 second
 	go func() {
 		time.Sleep(1 * time.Second)

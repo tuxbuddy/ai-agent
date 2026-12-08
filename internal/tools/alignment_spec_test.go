@@ -42,9 +42,9 @@ func TestA2_BinaryHijackVars(t *testing.T) {
 	}
 
 	safeCases := []string{
-		"HOME=/tmp bash",      // HOME is SAFE
-		"LANG=C ls",           // LANG is SAFE
-		"TZ=UTC date",         // TZ is SAFE
+		"HOME=/tmp bash", // HOME is SAFE
+		"LANG=C ls",      // LANG is SAFE
+		"TZ=UTC date",    // TZ is SAFE
 	}
 	for _, cmd := range safeCases {
 		t.Run("safe/"+cmd, func(t *testing.T) {

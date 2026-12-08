@@ -25,6 +25,8 @@ import (
 	"runtime"
 	"sync"
 	"time"
+
+	"github.com/oagentkit/guardx/logredact"
 )
 
 // PermissionAuditRecord is the on-disk shape of one decision line.
@@ -187,6 +189,9 @@ func (w *permissionAuditWriter) write(rec PermissionAuditRecord) {
 		bashPermLog.Warn("audit marshal failed: %v", err)
 		return
 	}
+	// 凭据脱敏（oagentkit/guardx/logredact）：记录里的命令/路径/参数可能
+	// 携带连接串、token 等敏感面，落盘前统一打码。
+	line = logredact.RedactJSON(line)
 	line = append(line, '\n')
 
 	w.mu.Lock()

@@ -86,28 +86,28 @@ func checkWriteNoGlob(raw string) error {
 // FS is case-sensitive and we explicitly avoid casefold to prevent
 // false positives on legitimate business files like ".Bashrc").
 var linuxDangerousRCFiles = map[string]struct{}{
-	".bashrc":           {},
-	".bash_profile":     {},
-	".bash_login":       {},
-	".bash_logout":      {},
-	".bash_aliases":     {},
-	".profile":          {},
-	".zshrc":            {},
-	".zprofile":         {},
-	".zlogin":           {},
-	".zlogout":          {},
-	".zshenv":           {},
-	".inputrc":          {},
-	".gitconfig":        {},
-	".gitmodules":       {},
-	".ripgreprc":        {},
-	".mcp.json":         {},
-	".claude.json":      {},
-	".netrc":            {},
-	".pam_environment":  {},
-	"authorized_keys":   {},
-	"authorized_keys2":  {},
-	"known_hosts":       {},
+	".bashrc":          {},
+	".bash_profile":    {},
+	".bash_login":      {},
+	".bash_logout":     {},
+	".bash_aliases":    {},
+	".profile":         {},
+	".zshrc":           {},
+	".zprofile":        {},
+	".zlogin":          {},
+	".zlogout":         {},
+	".zshenv":          {},
+	".inputrc":         {},
+	".gitconfig":       {},
+	".gitmodules":      {},
+	".ripgreprc":       {},
+	".mcp.json":        {},
+	".claude.json":     {},
+	".netrc":           {},
+	".pam_environment": {},
+	"authorized_keys":  {},
+	"authorized_keys2": {},
+	"known_hosts":      {},
 }
 
 func checkDangerousRCFile(absOrRaw string) error {
@@ -127,12 +127,12 @@ func checkDangerousRCFile(absOrRaw string) error {
 // modify version-control internals, IDE config, SSH material, or
 // agent-self config. Matched case-sensitively for the same reason as C3.
 var linuxDangerousDirSegments = map[string]struct{}{
-	".git":       {},
-	".vscode":    {},
-	".idea":      {},
-	".claude":    {},
+	".git":                       {},
+	".vscode":                    {},
+	".idea":                      {},
+	".claude":                    {},
 	"." + platform.ConfigDirName: {}, // agent's own settings dir — must not be LLM-writable
-	".ssh":       {},
+	".ssh":                       {},
 }
 
 func checkDangerousDirSegment(abs string) error {
@@ -178,12 +178,12 @@ func isLinuxRootChild(absPath string) bool {
 // checkPhase8Common runs C1 (and C5 via the abs path) checks that apply
 // to BOTH read and write paths.
 //
-//   raw  — caller-supplied path, before normalization
-//   abs  — Clean'd absolute path produced by normalizeInputPath
-//   cfg  — guard config (used to see whether abs is inside the workspace
-//          before we apply C5; writes inside workspace are fine)
-//   isWrite — controls whether C5's "root child outside workspace" applies
-//             with write-tier severity
+//	raw  — caller-supplied path, before normalization
+//	abs  — Clean'd absolute path produced by normalizeInputPath
+//	cfg  — guard config (used to see whether abs is inside the workspace
+//	       before we apply C5; writes inside workspace are fine)
+//	isWrite — controls whether C5's "root child outside workspace" applies
+//	          with write-tier severity
 func checkPhase8Common(raw, abs string, cfg PathGuardConfig, isWrite bool) error {
 	if err := checkTOCTOUChars(raw); err != nil {
 		return err

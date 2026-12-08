@@ -11,19 +11,19 @@ import (
 )
 
 const (
-	MaxFilesPerBatch   = 100
-	MaxFileSizeBytes   = 1024 * 1024 // 1MB
-	DefaultSeparator   = "--- %s ---"
-	DefaultTerminator  = "\n--- End of content ---"
+	MaxFilesPerBatch  = 100
+	MaxFileSizeBytes  = 1024 * 1024 // 1MB
+	DefaultSeparator  = "--- %s ---"
+	DefaultTerminator = "\n--- End of content ---"
 )
 
 // ReadManyFilesParams defines parameters for batch file reading
 type ReadManyFilesParams struct {
-	Include              []string `json:"include"`
-	Exclude              []string `json:"exclude,omitempty"`
-	Recursive            bool     `json:"recursive,omitempty"`
-	UseDefaultExcludes   bool     `json:"use_default_excludes,omitempty"`
-	RespectGitIgnore     bool     `json:"respect_git_ignore,omitempty"`
+	Include            []string `json:"include"`
+	Exclude            []string `json:"exclude,omitempty"`
+	Recursive          bool     `json:"recursive,omitempty"`
+	UseDefaultExcludes bool     `json:"use_default_excludes,omitempty"`
+	RespectGitIgnore   bool     `json:"respect_git_ignore,omitempty"`
 }
 
 // ReadManyFilesTool creates a tool for reading multiple files at once
@@ -190,7 +190,7 @@ func readManyFilesHandler(ctx context.Context, params map[string]interface{}) (s
 	// Build summary
 	var summary strings.Builder
 	summary.WriteString(fmt.Sprintf("Successfully read and concatenated content from %d file(s).\n", successCount))
-	
+
 	if successCount > 0 && successCount <= 10 {
 		summary.WriteString("\nProcessed Files:\n")
 		for _, file := range filesToRead[:successCount] {

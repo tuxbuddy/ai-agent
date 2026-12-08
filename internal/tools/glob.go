@@ -14,11 +14,11 @@ import (
 
 // GlobToolParams defines parameters for glob search
 type GlobToolParams struct {
-	Pattern            string `json:"pattern"`
-	DirPath            string `json:"dir_path,omitempty"`
-	CaseSensitive      bool   `json:"case_sensitive,omitempty"`
-	RespectGitIgnore   bool   `json:"respect_git_ignore,omitempty"`
-	RespectGeminiIgnore bool  `json:"respect_gemini_ignore,omitempty"`
+	Pattern             string `json:"pattern"`
+	DirPath             string `json:"dir_path,omitempty"`
+	CaseSensitive       bool   `json:"case_sensitive,omitempty"`
+	RespectGitIgnore    bool   `json:"respect_git_ignore,omitempty"`
+	RespectGeminiIgnore bool   `json:"respect_gemini_ignore,omitempty"`
 }
 
 // FileEntry represents a file with metadata
@@ -121,10 +121,10 @@ func globHandler(ctx context.Context, params map[string]interface{}) (string, er
 // findFilesWithGlob finds files matching a glob pattern
 func findFilesWithGlob(rootDir, pattern string, caseSensitive bool, ignorePatterns []string) ([]FileEntry, error) {
 	var entries []FileEntry
-	
+
 	// Handle ** for recursive matching
 	hasDoubleGlob := strings.Contains(pattern, "**")
-	
+
 	if hasDoubleGlob {
 		// Walk directory tree for ** patterns
 		err := filepath.WalkDir(rootDir, func(path string, d fs.DirEntry, err error) error {
@@ -201,7 +201,7 @@ func matchPattern(path, pattern string, caseSensitive bool) (bool, error) {
 
 	// Convert ** to a special marker
 	pattern = strings.ReplaceAll(pattern, "**", "<<<DOUBLEGLOB>>>")
-	
+
 	// Split pattern by /
 	patternParts := strings.Split(pattern, string(filepath.Separator))
 	pathParts := strings.Split(path, string(filepath.Separator))
@@ -256,7 +256,7 @@ func sortFilesByModTime(entries []FileEntry) {
 // loadGitIgnorePatterns loads patterns from .gitignore
 func loadGitIgnorePatterns(rootDir string) []string {
 	var patterns []string
-	
+
 	// Common directories to ignore
 	defaultIgnores := []string{
 		".git",
@@ -297,12 +297,12 @@ func shouldIgnore(path, rootDir string, patterns []string) bool {
 	for _, pattern := range patterns {
 		// Remove leading/trailing slashes
 		pattern = strings.Trim(pattern, "/")
-		
+
 		// Simple pattern matching
 		if strings.Contains(relPath, pattern) {
 			return true
 		}
-		
+
 		// Check if it matches as a glob
 		matched, err := filepath.Match(pattern, filepath.Base(relPath))
 		if err == nil && matched {
