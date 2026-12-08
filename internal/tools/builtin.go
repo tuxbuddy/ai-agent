@@ -13,6 +13,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/oekit/concurrency/async"
+
 	"github.com/tuxbuddy/ai-agent/internal/platform"
 	"github.com/tuxbuddy/ai-agent/internal/sandbox"
 )
@@ -307,7 +309,7 @@ func execDirect(ctx context.Context, command, workDir string, timeout int) (stri
 
 	// Monitor context deadline in background — kill process GROUP on timeout
 	doneCh := make(chan struct{})
-	go func() {
+	async.GoSafe(func() {
 		select {
 		case <-execCtx.Done():
 			// Context expired (timeout or cancellation): kill entire process group
@@ -317,7 +319,7 @@ func execDirect(ctx context.Context, command, workDir string, timeout int) (stri
 		case <-doneCh:
 			// Command finished normally
 		}
-	}()
+	})
 
 	// Wait for completion
 	waitErr := cmd.Wait()

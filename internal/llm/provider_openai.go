@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/oekit/concurrency/async"
+
 	appconfig "github.com/tuxbuddy/ai-agent/internal/config"
 )
 
@@ -217,7 +219,7 @@ func (c *OpenAIClient) SendMessageStream(ctx context.Context, params *SendMessag
 	}
 	c.AddHistory(userContent)
 
-	go func() {
+	async.GoSafe(func() {
 		defer close(eventChan)
 		defer cancel() // IK2CN6: release the request deadline when streaming completes.
 
@@ -276,7 +278,7 @@ func (c *OpenAIClient) SendMessageStream(ctx context.Context, params *SendMessag
 		if finalResponse != nil && len(finalResponse.Candidates) > 0 {
 			c.AddHistory(finalResponse.Candidates[0].Content)
 		}
-	}()
+	})
 
 	return eventChan, nil
 }

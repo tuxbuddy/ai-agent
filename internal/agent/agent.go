@@ -9,6 +9,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/oekit/concurrency/async"
+
 	"github.com/tuxbuddy/ai-agent/internal/agent/callback"
 	"github.com/tuxbuddy/ai-agent/internal/agent/executor"
 	"github.com/tuxbuddy/ai-agent/internal/agent/prompt"
@@ -381,28 +383,28 @@ func (a *SmartOpsAgent) LoadMCPServersAsync(ctx context.Context, callback func(s
 		servers = append(servers, s)
 	}
 
-	go func() {
+	async.GoSafe(func() {
 		var wg sync.WaitGroup
 		for _, serverConfig := range servers {
 			wg.Add(1)
-			go func(sc config.MCPServerConfig) {
+			async.GoSafe(func() {
 				defer wg.Done()
-				err := a.mcpManager.StartServer(ctx, sc)
+				err := a.mcpManager.StartServer(ctx, serverConfig)
 				if callback != nil {
-					callback(sc.Name, err)
+					callback(serverConfig.Name, err)
 				}
 				if err != nil {
-					log.Warn("MCP server '%s' failed to start: %v", sc.Name, err)
+					log.Warn("MCP server '%s' failed to start: %v", serverConfig.Name, err)
 					a.initWarningsMu.Lock()
 					a.initWarnings = append(a.initWarnings, InitWarning{
 						Component: "MCP",
-						Name:      sc.Name,
+						Name:      serverConfig.Name,
 						Message:   err.Error(),
 						IsError:   true,
 					})
 					a.initWarningsMu.Unlock()
 				}
-			}(serverConfig)
+			})
 		}
 		wg.Wait()
 
@@ -414,7 +416,7 @@ func (a *SmartOpsAgent) LoadMCPServersAsync(ctx context.Context, callback func(s
 		if err := a.mcpManager.DiscoverAndRegisterTools(discoverCtx, a.toolRegistry); err != nil {
 			log.Warn("Failed to discover MCP tools: %v", err)
 		}
-	}()
+	})
 }
 
 // SendMessage sends a message to the agent.
