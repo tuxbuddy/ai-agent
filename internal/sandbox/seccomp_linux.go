@@ -45,27 +45,24 @@ func ApplySeccomp(policy *SandboxPolicy) error {
 // baseSyscalls are always allowed regardless of policy.
 // This list must be comprehensive enough for basic program execution
 // (libc startup, dynamic linker, shell, common CLI tools, Python/Node/Ruby runtimes).
-var baseSyscalls = []uint32{
+var baseSyscallsUnion = []uint32{
 	// ── Core I/O ──
 	unix.SYS_READ, unix.SYS_WRITE, unix.SYS_CLOSE,
 	unix.SYS_FSTAT, unix.SYS_LSEEK, unix.SYS_MMAP,
 	unix.SYS_MPROTECT, unix.SYS_MUNMAP, unix.SYS_BRK,
 	unix.SYS_RT_SIGACTION, unix.SYS_RT_SIGPROCMASK,
 	unix.SYS_RT_SIGRETURN, unix.SYS_IOCTL,
-	unix.SYS_ACCESS, unix.SYS_PIPE, unix.SYS_PIPE2,
-	unix.SYS_SELECT, unix.SYS_POLL, unix.SYS_PPOLL,
-	unix.SYS_PSELECT6,
+	unix.SYS_PIPE2, unix.SYS_PPOLL, unix.SYS_PSELECT6,
 
 	// ── Read/Write variants (git, python, many programs) ──
 	unix.SYS_PREAD64, unix.SYS_READV, unix.SYS_PREADV, unix.SYS_PREADV2,
 	unix.SYS_PWRITE64, unix.SYS_WRITEV, unix.SYS_PWRITEV, unix.SYS_PWRITEV2,
 
 	// ── Filesystem basics (Landlock does path-level filtering) ──
-	unix.SYS_OPEN, unix.SYS_OPENAT, unix.SYS_OPENAT2,
-	unix.SYS_STAT, unix.SYS_LSTAT, unix.SYS_READLINK,
+	unix.SYS_OPENAT, unix.SYS_OPENAT2,
 	unix.SYS_READLINKAT, unix.SYS_GETCWD,
 	unix.SYS_CHDIR, unix.SYS_FCHDIR, // shell and many programs need chdir
-	unix.SYS_GETDENTS, unix.SYS_GETDENTS64, unix.SYS_FCNTL,
+	unix.SYS_GETDENTS64, unix.SYS_FCNTL,
 	unix.SYS_NEWFSTATAT, unix.SYS_STATX,
 	unix.SYS_STATFS, unix.SYS_FSTATFS,
 	unix.SYS_FACCESSAT, unix.SYS_FACCESSAT2,
@@ -84,21 +81,20 @@ var baseSyscalls = []uint32{
 	unix.SYS_NANOSLEEP, unix.SYS_CLOCK_NANOSLEEP,
 	unix.SYS_CLOCK_GETRES,
 	unix.SYS_SETITIMER, unix.SYS_GETITIMER, // Python, many runtimes
-	unix.SYS_ALARM,
 
 	// ── Process info (read-only) ──
 	unix.SYS_GETPID, unix.SYS_GETPPID, unix.SYS_GETUID,
 	unix.SYS_GETGID, unix.SYS_GETEUID, unix.SYS_GETEGID,
 	unix.SYS_GETGROUPS, unix.SYS_GETTID,
 	unix.SYS_GETRESUID, unix.SYS_GETRESGID,
-	unix.SYS_GETPGRP, unix.SYS_GETPGID, unix.SYS_GETSID,
+	unix.SYS_GETPGID, unix.SYS_GETSID,
 	unix.SYS_SETPGID, unix.SYS_SETSID, // shell job control
 
 	// ── Exit ──
 	unix.SYS_EXIT, unix.SYS_EXIT_GROUP,
 
 	// ── Dup ──
-	unix.SYS_DUP, unix.SYS_DUP2, unix.SYS_DUP3,
+	unix.SYS_DUP, unix.SYS_DUP3,
 
 	// ── Signals ──
 	unix.SYS_SIGALTSTACK, unix.SYS_KILL, unix.SYS_TGKILL,
@@ -107,7 +103,7 @@ var baseSyscalls = []uint32{
 	unix.SYS_RT_SIGQUEUEINFO, unix.SYS_RT_TGSIGQUEUEINFO,
 
 	// ── Misc core ──
-	unix.SYS_ARCH_PRCTL, unix.SYS_SET_TID_ADDRESS,
+	unix.SYS_SET_TID_ADDRESS,
 	unix.SYS_WAIT4, unix.SYS_WAITID,
 	unix.SYS_UNAME, unix.SYS_PRCTL,
 	unix.SYS_GETRANDOM, unix.SYS_PRLIMIT64,
@@ -124,11 +120,11 @@ var baseSyscalls = []uint32{
 
 	// ── Epoll (Python, Node.js, Go, etc. I/O multiplexing) ──
 	unix.SYS_EPOLL_CREATE1, unix.SYS_EPOLL_CTL,
-	unix.SYS_EPOLL_WAIT, unix.SYS_EPOLL_PWAIT,
+	unix.SYS_EPOLL_PWAIT,
 
 	// ── IPC (Python multiprocessing, C programs, RPM/yum) ──
 	unix.SYS_SHMGET, unix.SYS_SHMAT, unix.SYS_SHMDT, unix.SYS_SHMCTL,
-	unix.SYS_SEMGET, unix.SYS_SEMOP, unix.SYS_SEMCTL, unix.SYS_SEMTIMEDOP,
+	unix.SYS_SEMGET, scSemop, unix.SYS_SEMCTL, unix.SYS_SEMTIMEDOP,
 	unix.SYS_MSGGET, unix.SYS_MSGSND, unix.SYS_MSGRCV, unix.SYS_MSGCTL,
 
 	// ── Inotify (git, file watchers) ──
@@ -138,7 +134,7 @@ var baseSyscalls = []uint32{
 	unix.SYS_SENDFILE, unix.SYS_SPLICE, unix.SYS_TEE,
 	unix.SYS_COPY_FILE_RANGE,
 	unix.SYS_FALLOCATE, unix.SYS_FTRUNCATE,
-	unix.SYS_UTIMENSAT, unix.SYS_FUTIMESAT,
+	unix.SYS_UTIMENSAT,
 
 	// ── Extended attribute reads (ls -la, cp -a, find, tar, git) ──
 	// ls -la probes SELinux labels and POSIX ACLs on every entry via
@@ -148,6 +144,10 @@ var baseSyscalls = []uint32{
 	unix.SYS_GETXATTR, unix.SYS_LGETXATTR, unix.SYS_FGETXATTR,
 	unix.SYS_LISTXATTR, unix.SYS_LLISTXATTR, unix.SYS_FLISTXATTR,
 }
+
+// baseSyscalls = 通用集 + 各架构遗留集（arm64 无 legacy 表，见
+// seccomp_syscalls_{amd64,arm64,other}.go）。
+var baseSyscalls = append(baseSyscallsUnion, legacyBaseSyscalls...)
 
 // buildAllowedSyscalls creates the complete syscall whitelist based on capabilities.
 func buildAllowedSyscalls(caps Capability) map[uint32]bool {
@@ -159,16 +159,13 @@ func buildAllowedSyscalls(caps Capability) map[uint32]bool {
 
 	// File create/delete (rename, link, mkdir, unlink, chmod, chown)
 	if caps&CapFSCreate != 0 || caps&CapFSDelete != 0 || caps&CapFSWrite != 0 {
-		for _, sc := range []uint32{
-			unix.SYS_CREAT, unix.SYS_MKDIR, unix.SYS_MKDIRAT,
-			unix.SYS_UNLINK, unix.SYS_UNLINKAT, unix.SYS_RMDIR,
-			unix.SYS_SYMLINK, unix.SYS_SYMLINKAT,
-			unix.SYS_LINK, unix.SYS_LINKAT,
-			unix.SYS_RENAME, unix.SYS_RENAMEAT, unix.SYS_RENAMEAT2,
-			unix.SYS_CHMOD, unix.SYS_FCHMOD, unix.SYS_FCHMODAT,
-			unix.SYS_CHOWN, unix.SYS_FCHOWN, unix.SYS_FCHOWNAT,
-			unix.SYS_MKNOD, unix.SYS_MKNODAT,
-		} {
+		for _, sc := range append([]uint32{
+			unix.SYS_MKDIRAT, unix.SYS_UNLINKAT, unix.SYS_SYMLINKAT,
+			unix.SYS_LINKAT, unix.SYS_RENAMEAT2,
+			unix.SYS_FCHMOD, unix.SYS_FCHMODAT,
+			unix.SYS_FCHOWN, unix.SYS_FCHOWNAT,
+			unix.SYS_MKNODAT,
+		}, legacyFileOpsSyscalls...) {
 			allowed[sc] = true
 		}
 	}
@@ -178,7 +175,6 @@ func buildAllowedSyscalls(caps Capability) map[uint32]bool {
 		for _, sc := range []uint32{
 			unix.SYS_EXECVE, unix.SYS_EXECVEAT,
 			unix.SYS_CLONE, unix.SYS_CLONE3,
-			unix.SYS_FORK, unix.SYS_VFORK,
 			unix.SYS_GETRLIMIT, unix.SYS_SETRLIMIT,
 		} {
 			allowed[sc] = true

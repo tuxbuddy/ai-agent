@@ -21,11 +21,11 @@ type SystemCapabilities struct {
 // Config holds sandbox configuration from the user's config file.
 type Config struct {
 	Mode             string            `json:"mode" yaml:"mode"`                           // auto/enabled/disabled
-	PreferredBackend string            `json:"preferred_backend" yaml:"preferred_backend"`  // auto/landlock/bwrap/seccomp-only
-	DefaultPolicy    string            `json:"default_policy" yaml:"default_policy"`        // standard/strict/permissive
+	PreferredBackend string            `json:"preferred_backend" yaml:"preferred_backend"` // auto/landlock/bwrap/seccomp-only
+	DefaultPolicy    string            `json:"default_policy" yaml:"default_policy"`       // standard/strict/permissive
 	ExtraReadPaths   []string          `json:"extra_read_paths" yaml:"extra_read_paths"`
 	ExtraWritePaths  []string          `json:"extra_write_paths" yaml:"extra_write_paths"`
-	SeccompAction    string            `json:"seccomp_action" yaml:"seccomp_action"`        // eperm/kill/log
+	SeccompAction    string            `json:"seccomp_action" yaml:"seccomp_action"` // eperm/kill/log
 	ToolPolicies     map[string]string `json:"tool_policies" yaml:"tool_policies"`
 	ExemptCommands   []string          `json:"exempt_commands" yaml:"exempt_commands"`
 
@@ -111,14 +111,14 @@ func (c *Config) ResolveSharedTmpDir() string {
 
 // Manager manages sandbox policies and backend selection.
 type Manager struct {
-	mu          sync.RWMutex
-	logger      Logger
-	audit       *AuditLogger
-	backend     SandboxBackend
-	seccompOK   bool
-	policies    map[string]*SandboxPolicy
-	config      *Config
-	sysCaps     *SystemCapabilities
+	mu        sync.RWMutex
+	logger    Logger
+	audit     *AuditLogger
+	backend   SandboxBackend
+	seccompOK bool
+	policies  map[string]*SandboxPolicy
+	config    *Config
+	sysCaps   *SystemCapabilities
 	// runtimeWhitelist holds paths added at runtime via user confirmation
 	runtimeWhitelist []string
 	// escapePrevention provides protection against sandbox escape attacks

@@ -803,10 +803,10 @@ func TestIntegration_BackendConsistency(t *testing.T) {
 	secretFile := setupSecretFile(t)
 
 	type testCase struct {
-		name    string
-		cmd     []string
-		policy  *SandboxPolicy
-		wantOK  bool
+		name   string
+		cmd    []string
+		policy *SandboxPolicy
+		wantOK bool
 	}
 
 	cases := []testCase{

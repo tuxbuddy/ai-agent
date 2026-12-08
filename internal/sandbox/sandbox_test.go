@@ -191,38 +191,38 @@ func TestPolicyWriteFile(t *testing.T) {
 
 func TestRelaxPolicy(t *testing.T) {
 	tests := []struct {
-		name       string
-		input      *SandboxPolicy
-		wantName   string
-		wantNet    bool
-		wantWrite  bool
+		name      string
+		input     *SandboxPolicy
+		wantName  string
+		wantNet   bool
+		wantWrite bool
 	}{
 		{
-			name:     "strict -> standard",
-			input:    PolicyStrict([]string{"/data/workspace"}),
-			wantName: "standard",
-			wantNet:  true,
+			name:      "strict -> standard",
+			input:     PolicyStrict([]string{"/data/workspace"}),
+			wantName:  "standard",
+			wantNet:   true,
 			wantWrite: true,
 		},
 		{
-			name:     "standard -> permissive",
-			input:    PolicyStandard("/data/workspace", nil),
-			wantName: "permissive",
-			wantNet:  true,
+			name:      "standard -> permissive",
+			input:     PolicyStandard("/data/workspace", nil),
+			wantName:  "permissive",
+			wantNet:   true,
 			wantWrite: true,
 		},
 		{
-			name:     "write_file -> standard",
-			input:    PolicyWriteFile("/tmp/f.txt", "/tmp"),
-			wantName: "standard",
-			wantNet:  true,
+			name:      "write_file -> standard",
+			input:     PolicyWriteFile("/tmp/f.txt", "/tmp"),
+			wantName:  "standard",
+			wantNet:   true,
 			wantWrite: true,
 		},
 		{
-			name:     "nil -> permissive",
-			input:    nil,
-			wantName: "permissive",
-			wantNet:  true,
+			name:      "nil -> permissive",
+			input:     nil,
+			wantName:  "permissive",
+			wantNet:   true,
 			wantWrite: true,
 		},
 	}
@@ -678,15 +678,15 @@ func TestManager_IsCommandExempt_PrefixBoundary(t *testing.T) {
 		cmd  string
 		want bool
 	}{
-		{"rm", true},              // exact match
-		{"rm -rf /tmp", true},     // entry followed by space
-		{"rm\t-rf", true},         // entry followed by tab
-		{"rmdir", false},          // shares prefix but not a separator → NOT exempt
-		{"rmrf", false},           // shares prefix but no separator → NOT exempt
-		{"rmxxx", false},          // shares prefix but no separator → NOT exempt
-		{"r m", false},            // does not start with "rm" as a token
-		{"ls rm", false},          // entry not at start
-		{"", false},               // empty command
+		{"rm", true},          // exact match
+		{"rm -rf /tmp", true}, // entry followed by space
+		{"rm\t-rf", true},     // entry followed by tab
+		{"rmdir", false},      // shares prefix but not a separator → NOT exempt
+		{"rmrf", false},       // shares prefix but no separator → NOT exempt
+		{"rmxxx", false},      // shares prefix but no separator → NOT exempt
+		{"r m", false},        // does not start with "rm" as a token
+		{"ls rm", false},      // entry not at start
+		{"", false},           // empty command
 	}
 	for _, tt := range tests {
 		if got := mgr.IsCommandExempt(tt.cmd); got != tt.want {

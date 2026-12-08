@@ -12,7 +12,7 @@ import (
 type AuditEventType string
 
 const (
-	AuditEventExec      AuditEventType = "EXEC"       // Command execution
+	AuditEventExec      AuditEventType = "EXEC"        // Command execution
 	AuditEventViolation AuditEventType = "VIOLATION"   // Sandbox violation
 	AuditEventAction    AuditEventType = "USER_ACTION" // User action on violation
 	AuditEventPolicy    AuditEventType = "POLICY"      // Policy selection/change
