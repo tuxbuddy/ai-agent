@@ -99,4 +99,4 @@ jail.
 
 By submitting a contribution you agree to license it under the same terms as this
 project: **GNU General Public License v2.0** (see [`LICENSE`](./LICENSE)), consistent
-with [旧系统控制面](../旧系统控制面/LICENSE).
+with [oc-manager](../oc-manager/LICENSE).

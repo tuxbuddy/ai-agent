@@ -100,7 +100,7 @@ instead of filing a public issue.
 ## License
 
 This project is licensed under **GNU General Public License v2.0** (see
-[`LICENSE`](./LICENSE)), consistent with upstream ai-agent. Third-party
+[`LICENSE`](./LICENSE)), consistent with upstream ocai-agent. Third-party
 dependencies are declared in [`NOTICE`](./NOTICE).
 
 ## Security
