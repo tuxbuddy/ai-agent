@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestNewLogger(t *testing.T) {
@@ -203,7 +204,12 @@ func TestInitDefaultFileLoggerRotation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
-	defer l.Close()
+	// RotatingSink（lumberjack）的轮转/压缩在后台协程落地；defer 里先 Close
+	// 再给足落地时间，否则 t.TempDir() 自动清理会撞上"目录非空"竞态。
+	defer func() {
+		_ = l.Close()
+		time.Sleep(200 * time.Millisecond)
+	}()
 
 	// 写 >1MB 触发轮转。
 	line := strings.Repeat("x", 1024) + "\n"
