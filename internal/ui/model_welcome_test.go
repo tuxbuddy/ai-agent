@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/platform"
 )
 
 // TestModel_WelcomeBlock tests that the Model creates a welcome block on initialization
@@ -34,7 +34,7 @@ func TestModel_WelcomeBlock(t *testing.T) {
 // TestModel_WelcomeBlock_WithConfig tests welcome block with a config file
 func TestModel_WelcomeBlock_WithConfig(t *testing.T) {
 	// Test with the default config path
-	configPath := "/etc/tuxai_agent/config.json"
+	configPath := "/etc/ai_agent/config.json"
 
 	m, err := NewModel("/tmp/test-welcome-config.log", configPath)
 	if err != nil {

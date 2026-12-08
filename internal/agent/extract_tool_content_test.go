@@ -10,7 +10,7 @@ package agent
 import (
 	"testing"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/tools"
+	"github.com/tuxbuddy/ai-agent/internal/tools"
 )
 
 func TestExtractToolContent_NilToolCall(t *testing.T) {

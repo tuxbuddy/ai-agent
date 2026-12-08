@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/session"
+	"github.com/tuxbuddy/ai-agent/internal/session"
 
 	"github.com/charmbracelet/lipgloss"
 )

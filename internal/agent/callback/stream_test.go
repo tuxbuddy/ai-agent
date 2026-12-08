@@ -3,8 +3,8 @@ package callback
 import (
 	"testing"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/agent/executor"
-	"github.com/tuxbuddy/tuxai-agent/internal/tools"
+	"github.com/tuxbuddy/ai-agent/internal/agent/executor"
+	"github.com/tuxbuddy/ai-agent/internal/tools"
 )
 
 func TestToToolStreamEvent(t *testing.T) {

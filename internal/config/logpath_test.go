@@ -11,7 +11,7 @@ import (
 // IK18MY).
 func TestGetDefaultLogPath_Unified(t *testing.T) {
 	got := GetDefaultLogPath()
-	const want = "/tmp/tuxai-agent.log"
+	const want = "/tmp/ai-agent.log"
 	if got != want {
 		t.Fatalf("GetDefaultLogPath() = %q, want %q", got, want)
 	}

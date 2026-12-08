@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/config"
+	"github.com/tuxbuddy/ai-agent/internal/config"
 
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"

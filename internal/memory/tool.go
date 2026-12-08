@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/tools"
+	"github.com/tuxbuddy/ai-agent/internal/tools"
 )
 
 // ToolDefinition represents a tool definition for LLM.

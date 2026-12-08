@@ -7,7 +7,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/applog"
+	"github.com/tuxbuddy/ai-agent/internal/applog"
 )
 
 func TestModelInitialization(t *testing.T) {

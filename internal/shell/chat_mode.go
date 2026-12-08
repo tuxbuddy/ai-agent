@@ -10,7 +10,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/agent"
+	"github.com/tuxbuddy/ai-agent/internal/agent"
 
 	"golang.org/x/sys/unix"
 )

@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/permissions"
-	"github.com/tuxbuddy/tuxai-agent/internal/platform"
-	"github.com/tuxbuddy/tuxai-agent/internal/tools"
+	"github.com/tuxbuddy/ai-agent/internal/permissions"
+	"github.com/tuxbuddy/ai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/tools"
 )
 
 // --- Helpers ---------------------------------------------------------------

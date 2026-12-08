@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/ansi"
+	"github.com/tuxbuddy/ai-agent/internal/ansi"
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/mattn/go-runewidth"

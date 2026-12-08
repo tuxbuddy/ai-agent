@@ -91,25 +91,25 @@ func TestWithRequestDeadline_PreservesCallerDeadline(t *testing.T) {
 
 func TestResolveRequestTimeout_Precedence(t *testing.T) {
 	// env wins over config and default.
-	t.Setenv("TUXAI_LLM_REQUEST_TIMEOUT_SEC", "42")
+	t.Setenv("AI_LLM_REQUEST_TIMEOUT_SEC", "42")
 	if d := resolveRequestTimeout(10); d != 42*time.Second {
 		t.Fatalf("env precedence: got %v, want 42s", d)
 	}
 
 	// env cleared -> config wins.
-	t.Setenv("TUXAI_LLM_REQUEST_TIMEOUT_SEC", "")
+	t.Setenv("AI_LLM_REQUEST_TIMEOUT_SEC", "")
 	if d := resolveRequestTimeout(15); d != 15*time.Second {
 		t.Fatalf("config fallback: got %v, want 15s", d)
 	}
 
 	// env invalid -> ignored, config wins.
-	t.Setenv("TUXAI_LLM_REQUEST_TIMEOUT_SEC", "not-a-number")
+	t.Setenv("AI_LLM_REQUEST_TIMEOUT_SEC", "not-a-number")
 	if d := resolveRequestTimeout(20); d != 20*time.Second {
 		t.Fatalf("invalid env should be ignored: got %v, want 20s", d)
 	}
 
 	// neither env nor config -> default.
-	t.Setenv("TUXAI_LLM_REQUEST_TIMEOUT_SEC", "")
+	t.Setenv("AI_LLM_REQUEST_TIMEOUT_SEC", "")
 	if d := resolveRequestTimeout(0); d != DefaultRequestTimeout {
 		t.Fatalf("default fallback: got %v, want %v", d, DefaultRequestTimeout)
 	}

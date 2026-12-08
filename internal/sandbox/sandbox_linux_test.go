@@ -290,7 +290,7 @@ func TestBwrapBuildArgs(t *testing.T) {
 		"--dev /dev",
 		"--tmpfs /tmp", // sharedTmpDir is empty → falls back to ephemeral tmpfs
 		"--clearenv",
-		"--setenv TUXAI_TMPDIR /tmp",
+		"--setenv AI_TMPDIR /tmp",
 		"--chdir /tmp/work",
 		"--",
 	}
@@ -343,8 +343,8 @@ func TestBwrapBuildArgs_SharedTmp(t *testing.T) {
 	if strings.Contains(argStr, "--tmpfs /tmp") {
 		t.Errorf("should NOT have --tmpfs /tmp when sharedTmpDir is set; got: %s", argStr)
 	}
-	if !strings.Contains(argStr, "--setenv TUXAI_TMPDIR /tmp") {
-		t.Errorf("expected TUXAI_TMPDIR=/tmp to be injected via --setenv; got: %s", argStr)
+	if !strings.Contains(argStr, "--setenv AI_TMPDIR /tmp") {
+		t.Errorf("expected AI_TMPDIR=/tmp to be injected via --setenv; got: %s", argStr)
 	}
 }
 

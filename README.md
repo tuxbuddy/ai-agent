@@ -1,14 +1,14 @@
-# TuxAI Agent
+# AI Agent
 
 > A terminal-native AI agent for Linux distributions, built in Go.
 
-`tuxai-agent` ships a terminal (TUI) that embeds an LLM-powered agent able to plan
+`ai-agent` ships a terminal (TUI) that embeds an LLM-powered agent able to plan
 tasks, run shell commands inside a sandbox, manage long-running sessions, and
 orchestrate sub-agents and skills.
 
 | Platform            | Binary  | Config dir        |
 | ------------------- | ------- | ----------------- |
-| Linux (amd64/arm64) | `tuxai` | `~/.tuxai_agent/` |
+| Linux (amd64/arm64) | `ai-agent` | `~/.ai_agent/` |
 
 支持 Ubuntu / Debian / CentOS / Rocky / OpenCloudOS 等发行版：运行时按
 `/etc/os-release` 自动识别发行族并切换包管理器提示（apt / dnf / yum）。
@@ -25,7 +25,7 @@ orchestrate sub-agents and skills.
 - **Skills** system: drop-in directories of Markdown + executable scripts the agent
   can discover and call.
 - **MCP** (Model Context Protocol) client built in.
-- **Multi-distro packaging**: Makefile produces the `tuxai` binary; deb/rpm
+- **Multi-distro packaging**: Makefile produces the `ai-agent` binary; deb/rpm
   packaging and install script for Ubuntu / Debian / CentOS / OpenCloudOS.
 
 ## Repository layout
@@ -34,7 +34,7 @@ orchestrate sub-agents and skills.
 README.md
 LICENSE / NOTICE / SECURITY.md
 CONTRIBUTING.md / CHANGELOG.md / CODE_OF_CONDUCT.md
-cmd/            entrypoints (tuxai terminal)
+cmd/            entrypoints (ai-agent terminal)
 internal/       agent, llm, mcp, sandbox, shell, skills, ui, tools, ...
 pkg/            reusable libraries (logger, ...)
 configs/        config templates and shipped skills
@@ -46,28 +46,28 @@ Requires Go 1.26+.
 
 ```bash
 # Get the source
-cd tuxai-agent
+cd ai-agent
 
 # Build the development binary
 make build
 
 # Or build a release binary
-make build-release        # produces bin/tuxai
+make build-release        # produces bin/ai-agent
 make build-linux          # alias of build-release
 
-# Run with the agent enabled (creates ~/.tuxai_agent/config.json on first run)
+# Run with the agent enabled (creates ~/.ai_agent/config.json on first run)
 make run-agent
 ```
 
-On first launch, edit `~/.tuxai_agent/config.json` and fill in your LLM API key.
+On first launch, edit `~/.ai_agent/config.json` and fill in your LLM API key.
 
 ## Configuration
 
 Config templates live under `configs/`:
 
-- `configs/tuxai_agent/config.json`     – LLM / agent / UI settings
-- `configs/tuxai_agent/subagents.json`  – sub-agent definitions
-- `configs/tuxai_agent/skills/`         – built-in skills
+- `configs/ai_agent/config.json`     – LLM / agent / UI settings
+- `configs/ai_agent/subagents.json`  – sub-agent definitions
+- `configs/ai_agent/skills/`         – built-in skills
 
 Don't commit real API keys – `.env` and any populated `config.json` are git-ignored.
 

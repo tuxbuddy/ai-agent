@@ -23,7 +23,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/platform"
 )
 
 // ---------------------------------------------------------------------------

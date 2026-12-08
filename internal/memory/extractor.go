@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/llm"
+	"github.com/tuxbuddy/ai-agent/internal/llm"
 )
 
 // ExtractedMemory represents a memory extracted by LLM.

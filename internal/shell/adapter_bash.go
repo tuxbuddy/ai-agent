@@ -5,7 +5,7 @@ import (
 	"os"
 	"os/exec"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/platform"
 )
 
 // BashAdapter handles Bash shell initialization and hook injection.
@@ -40,7 +40,7 @@ func (a *BashAdapter) Cleanup() {
 }
 
 func (a *BashAdapter) createRCFile() (string, error) {
-	tmpFile, err := os.CreateTemp("", "tuxai-bash-init-*.sh")
+	tmpFile, err := os.CreateTemp("", "ai-agent-bash-init-*.sh")
 	if err != nil {
 		return "", err
 	}
@@ -55,7 +55,7 @@ func (a *BashAdapter) createRCFile() (string, error) {
 }
 
 // buildBashInitScript returns an rcfile for Bash that wires up the agent
-// binary name (platform.BinaryName, normally "tuxai").
+// binary name (platform.BinaryName, normally "ai-agent").
 //
 // It:
 //  1. Sources user's original environment (.bashrc, /etc/profile)
@@ -75,7 +75,7 @@ func buildBashInitScript() string {
 # Compat alias: keep "ai" working as an invocation prefix too.
 ai() {
     local cmd="ai $*"
-    printf '\033]777;tuxai-cmd;%s\007' "$cmd"
+    printf '\033]777;ai-cmd;%s\007' "$cmd"
 }
 `
 		preexecSkip = fmt.Sprintf("%s\\ *|%s|ai\\ *|ai|:\\ *", bin, bin)
@@ -92,12 +92,12 @@ ai() {
 # 1. "%s" as a shell function: handles "%s ask ...", "%s help", etc.
 %s() {
     local cmd="%s $*"
-    printf '\033]777;tuxai-cmd;%%s\007' "$cmd"
+    printf '\033]777;ai-cmd;%%s\007' "$cmd"
 }
 %s
 # 2. command_not_found_handle: catches ":ask", ":help" etc.
 #    Bash calls this when a command is not found. We intercept anything
-#    starting with ":" and forward it as an OSC 777 tuxai-cmd event.
+#    starting with ":" and forward it as an OSC 777 ai-cmd event.
 __ai_orig_cnf_handler=$(type -t command_not_found_handle 2>/dev/null)
 if [ "$__ai_orig_cnf_handler" = "function" ]; then
     eval "__ai_orig_cnf_handle() { $(declare -f command_not_found_handle | tail -n +2); }"
@@ -112,7 +112,7 @@ command_not_found_handle() {
             if [ $# -gt 0 ]; then
                 full_cmd="$cmd $*"
             fi
-            printf '\033]777;tuxai-cmd;%%s\007' "$full_cmd"
+            printf '\033]777;ai-cmd;%%s\007' "$full_cmd"
             return 0
             ;;
     esac
@@ -130,7 +130,7 @@ __ai_colon_orig() { builtin : "$@"; }
 :() {
     if [ $# -gt 0 ]; then
         local cmd=":$*"
-        printf '\033]777;tuxai-cmd;%%s\007' "$cmd"
+        printf '\033]777;ai-cmd;%%s\007' "$cmd"
         return 0
     fi
     __ai_colon_orig

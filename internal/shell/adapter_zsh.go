@@ -6,7 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/platform"
 )
 
 // ZshAdapter handles Zsh shell initialization and hook injection.
@@ -94,7 +94,7 @@ __ai_accept_line() {
     local line="$BUFFER"
     case "$line" in
         %s)
-            printf '\033]777;tuxai-cmd;%%s\007' "$line"
+            printf '\033]777;ai-cmd;%%s\007' "$line"
             BUFFER=""
             CURSOR=0
             zle reset-prompt

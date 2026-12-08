@@ -86,27 +86,27 @@ func TestShouldWrapInSandbox_ShellSubstitutionNotWrapped(t *testing.T) {
 }
 
 func TestShouldWrapInSandbox_EnvOverrideRestoresAllWrap(t *testing.T) {
-	// TUXAI_SANDBOX_WRAP_ALL=1 is an undocumented escape hatch for regression
+	// AI_SANDBOX_WRAP_ALL=1 is an undocumented escape hatch for regression
 	// testing the Phase 1-4 all-wrap model. Verify it still works.
-	prev, had := os.LookupEnv("TUXAI_SANDBOX_WRAP_ALL")
+	prev, had := os.LookupEnv("AI_SANDBOX_WRAP_ALL")
 	t.Cleanup(func() {
 		if had {
-			os.Setenv("TUXAI_SANDBOX_WRAP_ALL", prev)
+			os.Setenv("AI_SANDBOX_WRAP_ALL", prev)
 		} else {
-			os.Unsetenv("TUXAI_SANDBOX_WRAP_ALL")
+			os.Unsetenv("AI_SANDBOX_WRAP_ALL")
 		}
 	})
 
-	os.Setenv("TUXAI_SANDBOX_WRAP_ALL", "1")
+	os.Setenv("AI_SANDBOX_WRAP_ALL", "1")
 
 	// A clearly-write command must now be wrapped.
 	if !shouldWrapInSandbox("pip install foo") {
-		t.Error("TUXAI_SANDBOX_WRAP_ALL=1 should force wrapping even for write commands")
+		t.Error("AI_SANDBOX_WRAP_ALL=1 should force wrapping even for write commands")
 	}
 
 	// Unset: back to readonly-only.
-	os.Unsetenv("TUXAI_SANDBOX_WRAP_ALL")
+	os.Unsetenv("AI_SANDBOX_WRAP_ALL")
 	if shouldWrapInSandbox("pip install foo") {
-		t.Error("without TUXAI_SANDBOX_WRAP_ALL, write command should not be wrapped")
+		t.Error("without AI_SANDBOX_WRAP_ALL, write command should not be wrapped")
 	}
 }

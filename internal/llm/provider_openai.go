@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	appconfig "github.com/tuxbuddy/tuxai-agent/internal/config"
+	appconfig "github.com/tuxbuddy/ai-agent/internal/config"
 )
 
 // DefaultRequestTimeout is the upper bound applied to a single LLM

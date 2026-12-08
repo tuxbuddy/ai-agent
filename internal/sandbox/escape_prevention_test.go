@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/platform"
 )
 
 // Helpers to build the platform-specific paths used in the expectations

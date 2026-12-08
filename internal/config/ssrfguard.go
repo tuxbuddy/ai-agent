@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/net/ssrfguard"
-	"github.com/tuxbuddy/tuxai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/net/ssrfguard"
+	"github.com/tuxbuddy/ai-agent/internal/platform"
 )
 
 // BuildSSRFGuardConfig translates SecurityConfig.SSRFGuard (+env overrides)
@@ -23,12 +23,12 @@ import (
 //
 // Environment overrides (take precedence over JSON):
 //
-//	TUXAI_SSRFGUARD_DISABLE=1          -> Enabled=false (opt-out, not recommended)
-//	TUXAI_SSRFGUARD_ALLOW_LOOPBACK=0   -> AllowLoopback=false
-//	TUXAI_SSRFGUARD_ALLOW_PRIVATE=1    -> AllowPrivate=true
-//	TUXAI_SSRFGUARD_ALLOW_CGNAT=1      -> AllowCGNAT=true (Phase 8 / SPEC D1)
-//	TUXAI_SSRFGUARD_ALLOW_LINK_LOCAL=1 -> AllowLinkLocal=true
-//	TUXAI_SSRFGUARD_ALLOW_HOSTS=a,b,c  -> appended to ExtraAllowHosts
+//	AI_SSRFGUARD_DISABLE=1          -> Enabled=false (opt-out, not recommended)
+//	AI_SSRFGUARD_ALLOW_LOOPBACK=0   -> AllowLoopback=false
+//	AI_SSRFGUARD_ALLOW_PRIVATE=1    -> AllowPrivate=true
+//	AI_SSRFGUARD_ALLOW_CGNAT=1      -> AllowCGNAT=true (Phase 8 / SPEC D1)
+//	AI_SSRFGUARD_ALLOW_LINK_LOCAL=1 -> AllowLinkLocal=true
+//	AI_SSRFGUARD_ALLOW_HOSTS=a,b,c  -> appended to ExtraAllowHosts
 func BuildSSRFGuardConfig(sec *SecurityConfig) ssrfguard.Config {
 	out := ssrfguard.Config{
 		Enabled:       true,

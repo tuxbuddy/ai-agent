@@ -201,7 +201,7 @@ func TestSkillManager_GetAvailableSkillsDescription_IncludesLocation(t *testing.
 		Description: "User description",
 		Type:        SkillTypeRequested,
 		Location:    LocationUser,
-		SourcePath:  "/home/alice/.tuxai_agent/skills/user-skill",
+		SourcePath:  "/home/alice/.ai_agent/skills/user-skill",
 	})
 
 	desc := manager.GetAvailableSkillsDescription()
@@ -212,7 +212,7 @@ func TestSkillManager_GetAvailableSkillsDescription_IncludesLocation(t *testing.
 	if !contains(desc, "[user]") {
 		t.Errorf("Expected location tag [user], got: %s", desc)
 	}
-	if !contains(desc, "/home/alice/.tuxai_agent/skills/user-skill") {
+	if !contains(desc, "/home/alice/.ai_agent/skills/user-skill") {
 		t.Errorf("Expected source path to be included, got: %s", desc)
 	}
 	// builtin skill has no SourcePath → should not say "source:" for it; but

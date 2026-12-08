@@ -2,8 +2,8 @@ package ui
 
 import (
 	"context"
-	"github.com/tuxbuddy/tuxai-agent/internal/agent"
-	"github.com/tuxbuddy/tuxai-agent/internal/llm"
+	"github.com/tuxbuddy/ai-agent/internal/agent"
+	"github.com/tuxbuddy/ai-agent/internal/llm"
 	"testing"
 	"time"
 

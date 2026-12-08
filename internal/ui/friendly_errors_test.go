@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/config"
+	"github.com/tuxbuddy/ai-agent/internal/config"
 )
 
 func TestFriendlyError_JSONSyntaxError(t *testing.T) {
@@ -124,9 +124,9 @@ func TestSimplifyPath_HomePrefix(t *testing.T) {
 	if err != nil || home == "" {
 		t.Skip("no home directory available")
 	}
-	in := filepath.Join(home, ".tuxai", "mcp.json")
+	in := filepath.Join(home, ".ai", "mcp.json")
 	got := simplifyPath(in)
-	want := filepath.Join("~", ".tuxai", "mcp.json")
+	want := filepath.Join("~", ".ai", "mcp.json")
 	if got != want {
 		t.Errorf("simplifyPath(%q) = %q, want %q", in, got, want)
 	}
@@ -137,7 +137,7 @@ func TestSimplifyPath_NoHomeLeak(t *testing.T) {
 	if err != nil || home == "" {
 		t.Skip("no home directory available")
 	}
-	in := filepath.Join(home, ".tuxai", "mcp.json")
+	in := filepath.Join(home, ".ai", "mcp.json")
 	got := simplifyPath(in)
 	if strings.Contains(got, home) {
 		t.Errorf("simplifyPath leaked home directory: %q contains %q", got, home)
@@ -210,7 +210,7 @@ func TestMCPEditor_Render_SimplifiedPath(t *testing.T) {
 	}
 	e := NewMCPEditor()
 	e.visible = true
-	e.configPath = filepath.Join(home, ".tuxai", "mcp.json")
+	e.configPath = filepath.Join(home, ".ai", "mcp.json")
 	out := e.Render()
 	if strings.Contains(out, home) {
 		t.Errorf("render leaked full home path: %q contains %q", out, home)

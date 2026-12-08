@@ -7,7 +7,7 @@ import (
 	"os"
 	"os/exec"
 
-	"github.com/tuxbuddy/tuxai-agent/pkg/logger"
+	"github.com/tuxbuddy/ai-agent/pkg/logger"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/creack/pty"

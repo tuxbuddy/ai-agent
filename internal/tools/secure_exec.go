@@ -106,7 +106,7 @@ func (s *SecureShellExecutor) BuildCommand(userCommand string) string {
 // creation fails it falls back to eval ShellQuote so execution is not
 // silently broken.
 func (s *SecureShellExecutor) buildUserCommandPart(userCommand string) string {
-	f, err := SafeCreateTemp("", "tuxai-cmd-*.sh")
+	f, err := SafeCreateTemp("", "ai-cmd-*.sh")
 	if err != nil {
 		// Fallback: eval with ShellQuote. This is the pre-fix behavior and
 		// is still safe as long as ShellQuote is correct, but we prefer the

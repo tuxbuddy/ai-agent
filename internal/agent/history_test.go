@@ -3,7 +3,7 @@ package agent
 import (
 	"testing"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/llm"
+	"github.com/tuxbuddy/ai-agent/internal/llm"
 )
 
 func TestSetHistoryNilAgent(t *testing.T) {

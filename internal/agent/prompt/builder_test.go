@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/tools"
+	"github.com/tuxbuddy/ai-agent/internal/tools"
 )
 
 func TestBuildReActPrompt_WithTools(t *testing.T) {

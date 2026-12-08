@@ -42,7 +42,7 @@ Thumbs.db
 /tmp/
 
 # Agent runtime state (contains API keys, sessions, caches)
-.tuxai_agent/
+.ai_agent/
 
 # Python caches shipped via skills
 __pycache__/

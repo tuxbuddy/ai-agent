@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
-# tuxai-agent 安装脚本：适用于 Ubuntu / Debian / CentOS / Rocky / OpenCloudOS 等。
+# ai-agent 安装脚本：适用于 Ubuntu / Debian / CentOS / Rocky / OpenCloudOS 等。
 #
 # 用法：
-#   sudo bash scripts/install.sh                      # 从 ./bin/tuxai 安装
+#   sudo bash scripts/install.sh                      # 从 ./bin/ai-agent 安装
 #   DOWNLOAD_URL=... bash scripts/install.sh          # 先下载再安装（可选 SHA256 校验）
 #
 # 布局与 deb/rpm 包一致：
-#   /usr/bin/tuxai
-#   /usr/share/tuxai_agent/config.json.template
-#   /usr/share/tuxai_agent/subagents.json.template
-#   /usr/share/tuxai_agent/skills/...
+#   /usr/bin/ai-agent
+#   /usr/share/ai_agent/config.json.template
+#   /usr/share/ai_agent/subagents.json.template
+#   /usr/share/ai_agent/skills/...
 set -euo pipefail
 
 PREFIX="${PREFIX:-/usr}"
-BIN="${BIN:-/usr/bin/tuxai}"
-SHARE_DIR="${SHARE_DIR:-$PREFIX/share/tuxai_agent}"
+BIN="${BIN:-/usr/bin/ai-agent}"
+SHARE_DIR="${SHARE_DIR:-$PREFIX/share/ai_agent}"
 DOWNLOAD_URL="${DOWNLOAD_URL:-}"
 SHA256="${SHA256:-}"
 
@@ -23,7 +23,7 @@ if [ "$(id -u)" -ne 0 ]; then
   exit 1
 fi
 
-tmp_bin="$(mktemp /tmp/tuxai-install.XXXXXX)"
+tmp_bin="$(mktemp /tmp/ai-agent-install.XXXXXX)"
 trap 'rm -f "$tmp_bin"' EXIT
 
 if [ -n "$DOWNLOAD_URL" ]; then
@@ -37,11 +37,11 @@ if [ -n "$DOWNLOAD_URL" ]; then
     exit 1
   fi
 else
-  if [ ! -x "$(dirname "$0")/../bin/tuxai" ]; then
-    echo "错误：找不到 bin/tuxai；先执行 make build-release 或设置 DOWNLOAD_URL" >&2
+  if [ ! -x "$(dirname "$0")/../bin/ai-agent" ]; then
+    echo "错误：找不到 bin/ai-agent；先执行 make build-release 或设置 DOWNLOAD_URL" >&2
     exit 1
   fi
-  cp "$(dirname "$0")/../bin/tuxai" "$tmp_bin"
+  cp "$(dirname "$0")/../bin/ai-agent" "$tmp_bin"
 fi
 
 if [ -n "$SHA256" ]; then
@@ -56,20 +56,20 @@ install -m 755 "$tmp_bin" "$BIN"
 echo "==> 安装配置模板到 $SHARE_DIR"
 install -d -m 755 "$SHARE_DIR/skills"
 repo="$(cd "$(dirname "$0")/.." && pwd)"
-if [ -f "$repo/configs/tuxai_agent/config.json" ]; then
-  install -m 644 "$repo/configs/tuxai_agent/config.json" "$SHARE_DIR/config.json.template"
+if [ -f "$repo/configs/ai_agent/config.json" ]; then
+  install -m 644 "$repo/configs/ai_agent/config.json" "$SHARE_DIR/config.json.template"
 fi
-if [ -f "$repo/configs/tuxai_agent/subagents.json" ]; then
-  install -m 644 "$repo/configs/tuxai_agent/subagents.json" "$SHARE_DIR/subagents.json.template"
+if [ -f "$repo/configs/ai_agent/subagents.json" ]; then
+  install -m 644 "$repo/configs/ai_agent/subagents.json" "$SHARE_DIR/subagents.json.template"
 fi
-if [ -d "$repo/configs/tuxai_agent/skills" ]; then
-  cp -r "$repo/configs/tuxai_agent/skills/." "$SHARE_DIR/skills/"
+if [ -d "$repo/configs/ai_agent/skills" ]; then
+  cp -r "$repo/configs/ai_agent/skills/." "$SHARE_DIR/skills/"
 fi
 
 # 每用户配置种子（存在则不覆盖）
 for home in /root /home/*; do
   [ -d "$home" ] || continue
-  cfg_dir="$home/.tuxai_agent"
+  cfg_dir="$home/.ai_agent"
   if [ ! -f "$cfg_dir/config.json" ] && [ -f "$SHARE_DIR/config.json.template" ]; then
     mkdir -p "$cfg_dir"
     cp "$SHARE_DIR/config.json.template" "$cfg_dir/config.json"
@@ -77,4 +77,4 @@ for home in /root /home/*; do
   fi
 done
 
-echo "==> 完成。运行: tuxai  （配置: ~/.tuxai_agent/config.json）"
+echo "==> 完成。运行: ai-agent  （配置: ~/.ai_agent/config.json）"

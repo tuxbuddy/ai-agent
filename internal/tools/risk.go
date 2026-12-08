@@ -13,7 +13,7 @@ package tools
 // instead extend bash_permissions.go's BashDecision / BashDecisionPath.
 
 import (
-	"github.com/tuxbuddy/tuxai-agent/internal/permissions"
+	"github.com/tuxbuddy/ai-agent/internal/permissions"
 )
 
 // ConfirmationPolicy drives when a tool call requires user approval.

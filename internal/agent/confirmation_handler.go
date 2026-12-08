@@ -6,9 +6,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/permissions"
-	"github.com/tuxbuddy/tuxai-agent/internal/tools"
-	"github.com/tuxbuddy/tuxai-agent/pkg/logger"
+	"github.com/tuxbuddy/ai-agent/internal/permissions"
+	"github.com/tuxbuddy/ai-agent/internal/tools"
+	"github.com/tuxbuddy/ai-agent/pkg/logger"
 )
 
 var confirmLog = logger.Default().WithModule("confirmation")

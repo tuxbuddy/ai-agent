@@ -9,7 +9,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/tuxbuddy/tuxai-agent/pkg/logger"
+	"github.com/tuxbuddy/ai-agent/pkg/logger"
 )
 
 // Module logger for skills package

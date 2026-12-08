@@ -62,7 +62,7 @@ When reviewing code:
 4. Suggest improvements
 ```
 
-## File Layouts Supported By tuxai-agent
+## File Layouts Supported By ai-agent
 
 - `<dir>/<skill-name>/SKILL.md` — directory bundle with YAML frontmatter (recommended)
 - `<dir>/<skill-name>.md` — single-file markdown with YAML frontmatter
@@ -70,9 +70,9 @@ When reviewing code:
 
 ## Install Tiers (priority low → high)
 
-1. `builtin` — compiled into the tuxai binary
-2. `system` — `/usr/share/tuxai_agent/skills/` (shipped with the RPM)
-3. `user` — `~/.tuxai_agent/skills/`
-4. `project` — `<project-root>/.tuxai/skills/`
+1. `builtin` — compiled into the ai-agent binary
+2. `system` — `/usr/share/ai_agent/skills/` (shipped with the RPM)
+3. `user` — `~/.ai_agent/skills/`
+4. `project` — `<project-root>/.ai/skills/`
 
 Later tiers override earlier ones for skills with the same name.

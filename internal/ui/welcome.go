@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/agent"
-	"github.com/tuxbuddy/tuxai-agent/internal/config"
-	"github.com/tuxbuddy/tuxai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/agent"
+	"github.com/tuxbuddy/ai-agent/internal/config"
+	"github.com/tuxbuddy/ai-agent/internal/platform"
 
 	"github.com/charmbracelet/lipgloss"
 )

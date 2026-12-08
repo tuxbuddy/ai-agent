@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/tuxbuddy/tuxai-agent/pkg/logger"
+	"github.com/tuxbuddy/ai-agent/pkg/logger"
 )
 
 // friendlyError converts a raw Go error into a user-facing message that
@@ -149,7 +149,7 @@ func isNetworkError(err error) bool {
 
 // simplifyPath replaces the user's home directory prefix with "~" so
 // that absolute paths shown in the UI do not leak the full filesystem
-// location. Example: /home/alice/.tuxai/mcp.json -> ~/.tuxai/mcp.json
+// location. Example: /home/alice/.ai/mcp.json -> ~/.ai/mcp.json
 func simplifyPath(path string) string {
 	if path == "" {
 		return ""

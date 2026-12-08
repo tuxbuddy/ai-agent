@@ -7,7 +7,7 @@ import (
 	"math/rand"
 	"time"
 
-	"github.com/tuxbuddy/tuxai-agent/pkg/logger"
+	"github.com/tuxbuddy/ai-agent/pkg/logger"
 )
 
 // Package-level logger for LLM module

@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/tuxbuddy/tuxai-agent/internal/config"
-	"github.com/tuxbuddy/tuxai-agent/internal/tools"
+	"github.com/tuxbuddy/ai-agent/internal/config"
+	"github.com/tuxbuddy/ai-agent/internal/tools"
 )
 
 // MCPManagerInterface defines the interface for MCP manager operations

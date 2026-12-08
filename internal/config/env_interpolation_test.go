@@ -8,18 +8,18 @@ import (
 )
 
 func TestLoadConfig_APIKeyEnvInterpolation(t *testing.T) {
-	t.Setenv("TUXAI_TEST_MODEL_KEY", "sk-from-env")
+	t.Setenv("AI_TEST_MODEL_KEY", "sk-from-env")
 
 	cfgJSON := `{
 		"active_provider": "custom",
 		"providers": {
 			"custom": {
-				"api_key": "${TUXAI_TEST_MODEL_KEY}",
+				"api_key": "${AI_TEST_MODEL_KEY}",
 				"base_url": "http://127.0.0.1:1/v1",
 				"model": "m"
 			},
 			"unset": {
-				"api_key": "${TUXAI_TEST_MISSING_KEY}",
+				"api_key": "${AI_TEST_MISSING_KEY}",
 				"base_url": "http://127.0.0.1:1/v1",
 				"model": "m"
 			}
@@ -39,7 +39,7 @@ func TestLoadConfig_APIKeyEnvInterpolation(t *testing.T) {
 		t.Errorf("set env should interpolate, got %q", got)
 	}
 	// 未设置的环境变量保持字面量，不静默清空。
-	if got := cfg.Providers["unset"].APIKey; got != "${TUXAI_TEST_MISSING_KEY}" {
+	if got := cfg.Providers["unset"].APIKey; got != "${AI_TEST_MISSING_KEY}" {
 		t.Errorf("unset env should stay literal, got %q", got)
 	}
 }

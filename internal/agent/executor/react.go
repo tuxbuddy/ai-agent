@@ -6,9 +6,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/llm"
-	"github.com/tuxbuddy/tuxai-agent/internal/tools"
-	"github.com/tuxbuddy/tuxai-agent/pkg/logger"
+	"github.com/tuxbuddy/ai-agent/internal/llm"
+	"github.com/tuxbuddy/ai-agent/internal/tools"
+	"github.com/tuxbuddy/ai-agent/pkg/logger"
 )
 
 // MaxObservationLength is the maximum length of observation content before truncation

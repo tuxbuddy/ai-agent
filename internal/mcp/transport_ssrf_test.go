@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/net/ssrfguard"
+	"github.com/tuxbuddy/ai-agent/internal/net/ssrfguard"
 )
 
 // SPEC-B1 Layer 1 contract for the MCP HTTP / SSE transports. The

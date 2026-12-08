@@ -12,16 +12,16 @@ func TestPlatformDefaults(t *testing.T) {
 		t.Errorf("Default platform should be empty (runtime auto-detect), got %s", Name)
 	}
 
-	if AgentName != "tuxai-agent" {
-		t.Errorf("Default agent name should be tuxai-agent, got %s", AgentName)
+	if AgentName != "ai-agent" {
+		t.Errorf("Default agent name should be ai-agent, got %s", AgentName)
 	}
 
-	if ConfigDirName != "tuxai_agent" {
-		t.Errorf("Default config dir should be tuxai_agent, got %s", ConfigDirName)
+	if ConfigDirName != "ai_agent" {
+		t.Errorf("Default config dir should be ai_agent, got %s", ConfigDirName)
 	}
 
-	if BinaryName != "tuxai" {
-		t.Errorf("Default binary name should be tuxai, got %s", BinaryName)
+	if BinaryName != "ai-agent" {
+		t.Errorf("Default binary name should be ai-agent, got %s", BinaryName)
 	}
 }
 

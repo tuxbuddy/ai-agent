@@ -3,7 +3,7 @@ package tools
 import (
 	"context"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/llm"
+	"github.com/tuxbuddy/ai-agent/internal/llm"
 )
 
 // RegistryAdapter adapts tools.Registry to llm.ToolRegistry interface.

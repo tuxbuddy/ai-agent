@@ -20,8 +20,8 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/permissions"
-	"github.com/tuxbuddy/tuxai-agent/pkg/logger"
+	"github.com/tuxbuddy/ai-agent/internal/permissions"
+	"github.com/tuxbuddy/ai-agent/pkg/logger"
 )
 
 // bashPermLog is the audit log for bash permission decisions.

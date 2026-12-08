@@ -1,4 +1,4 @@
-module github.com/tuxbuddy/tuxai-agent
+module github.com/tuxbuddy/ai-agent
 
 go 1.26.0
 

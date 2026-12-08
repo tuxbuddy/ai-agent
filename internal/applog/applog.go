@@ -18,15 +18,15 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/agent"
-	"github.com/tuxbuddy/tuxai-agent/internal/config"
-	"github.com/tuxbuddy/tuxai-agent/internal/llm"
-	"github.com/tuxbuddy/tuxai-agent/internal/mcp"
-	"github.com/tuxbuddy/tuxai-agent/internal/memory"
-	"github.com/tuxbuddy/tuxai-agent/internal/session"
-	"github.com/tuxbuddy/tuxai-agent/internal/skills"
-	"github.com/tuxbuddy/tuxai-agent/internal/terminal"
-	"github.com/tuxbuddy/tuxai-agent/pkg/logger"
+	"github.com/tuxbuddy/ai-agent/internal/agent"
+	"github.com/tuxbuddy/ai-agent/internal/config"
+	"github.com/tuxbuddy/ai-agent/internal/llm"
+	"github.com/tuxbuddy/ai-agent/internal/mcp"
+	"github.com/tuxbuddy/ai-agent/internal/memory"
+	"github.com/tuxbuddy/ai-agent/internal/session"
+	"github.com/tuxbuddy/ai-agent/internal/skills"
+	"github.com/tuxbuddy/ai-agent/internal/terminal"
+	"github.com/tuxbuddy/ai-agent/pkg/logger"
 )
 
 var (

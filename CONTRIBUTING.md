@@ -1,4 +1,4 @@
-# Contributing to tuxai-agent
+# Contributing to ai-agent
 
 Thanks for taking the time to contribute! This document describes how to set up a
 development environment, the code conventions we follow, and how to submit changes.
@@ -12,7 +12,7 @@ the maintainers.
 ## Reporting issues
 
 - **Bugs**: open an issue with steps to reproduce, expected vs. actual behaviour,
-  your OS and `tuxai` version (`tuxai --version` once available, or the `VERSION` file).
+  your OS and `ai-agent` version (`ai-agent --version` once available, or the `VERSION` file).
 - **Security vulnerabilities**: do **not** open a public issue. Follow
   [`SECURITY.md`](./SECURITY.md).
 
@@ -26,7 +26,7 @@ Requirements:
 - (optional) `golangci-lint` for linting
 
 ```bash
-cd tuxai-agent
+cd ai-agent
 make deps
 make build
 make test

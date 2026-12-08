@@ -4,8 +4,8 @@ package executor
 import (
 	"context"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/llm"
-	"github.com/tuxbuddy/tuxai-agent/internal/tools"
+	"github.com/tuxbuddy/ai-agent/internal/llm"
+	"github.com/tuxbuddy/ai-agent/internal/tools"
 )
 
 // Executor defines the interface for agent execution strategies.

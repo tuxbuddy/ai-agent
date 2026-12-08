@@ -55,12 +55,12 @@ func TestParseAiCommand_AiPrefix(t *testing.T) {
 		wantCmd string
 		wantArg string
 	}{
-		{"tuxai help", "help", ""},
-		{"tuxai chat", "chat", ""},
-		{"tuxai shell", "shell", ""},
-		{"tuxai", "help", ""},
-		{"tuxai skills", "skills", ""},
-		{"tuxai skills off my-skill", "skills", "off my-skill"},
+		{"ai-agent help", "help", ""},
+		{"ai-agent chat", "chat", ""},
+		{"ai-agent shell", "shell", ""},
+		{"ai-agent", "help", ""},
+		{"ai-agent skills", "skills", ""},
+		{"ai-agent skills off my-skill", "skills", "off my-skill"},
 	}
 
 	for _, tt := range tests {
@@ -85,7 +85,7 @@ func TestParseAiCommand_EdgeCases(t *testing.T) {
 		{"", "", ""},
 		{"  ", "", ""},
 		{":  help  ", "help", ""},
-		{"tuxai  ask  hello  world", "ask", "hello  world"},
+		{"ai-agent  ask  hello  world", "ask", "hello  world"},
 		{": ask question", "ask", "question"},
 	}
 
@@ -113,8 +113,8 @@ func TestFindOSC777(t *testing.T) {
 		want int
 	}{
 		{"no osc", []byte("hello world"), -1},
-		{"osc at start", []byte("\033]777;tuxai-cmd;:help\007"), 0},
-		{"osc in middle", []byte("prefix\033]777;tuxai-cmd;:help\007suffix"), 6},
+		{"osc at start", []byte("\033]777;ai-cmd;:help\007"), 0},
+		{"osc in middle", []byte("prefix\033]777;ai-cmd;:help\007suffix"), 6},
 		{"partial osc", []byte("\033]77"), -1},
 		{"empty", []byte{}, -1},
 	}
@@ -130,13 +130,13 @@ func TestFindOSC777(t *testing.T) {
 }
 
 func TestParseOSC777_BELTerminator(t *testing.T) {
-	data := []byte("\033]777;tuxai-cmd;:ask how are you\007")
+	data := []byte("\033]777;ai-cmd;:ask how are you\007")
 	event, end := parseOSC777(data, 0)
 	if event == nil {
 		t.Fatal("expected event, got nil")
 	}
-	if event.Type != "tuxai-cmd" {
-		t.Errorf("type = %q, want %q", event.Type, "tuxai-cmd")
+	if event.Type != "ai-cmd" {
+		t.Errorf("type = %q, want %q", event.Type, "ai-cmd")
 	}
 	if event.Payload != ":ask how are you" {
 		t.Errorf("payload = %q, want %q", event.Payload, ":ask how are you")
@@ -164,7 +164,7 @@ func TestParseOSC777_STTerminator(t *testing.T) {
 }
 
 func TestParseOSC777_Incomplete(t *testing.T) {
-	data := []byte("\033]777;tuxai-cmd;:help") // no terminator
+	data := []byte("\033]777;ai-cmd;:help") // no terminator
 	event, _ := parseOSC777(data, 0)
 	if event != nil {
 		t.Errorf("expected nil for incomplete sequence, got %+v", event)
@@ -219,14 +219,14 @@ func TestExtractOSCEvents_NoOSC(t *testing.T) {
 }
 
 func TestExtractOSCEvents_OnlyOSC(t *testing.T) {
-	data := []byte("\033]777;tuxai-cmd;:help\007")
+	data := []byte("\033]777;ai-cmd;:help\007")
 	events, cleaned := extractOSCEvents(data)
 
 	if len(events) != 1 {
 		t.Fatalf("expected 1 event, got %d", len(events))
 	}
-	if events[0].Type != "tuxai-cmd" {
-		t.Errorf("event type = %q, want 'tuxai-cmd'", events[0].Type)
+	if events[0].Type != "ai-cmd" {
+		t.Errorf("event type = %q, want 'ai-cmd'", events[0].Type)
 	}
 	if len(cleaned) != 0 {
 		t.Errorf("cleaned should be empty, got %q", cleaned)
@@ -234,7 +234,7 @@ func TestExtractOSCEvents_OnlyOSC(t *testing.T) {
 }
 
 func TestExtractOSCEvents_AiCmdWithColon(t *testing.T) {
-	data := []byte("\033]777;tuxai-cmd;:ask what is 1+1\007")
+	data := []byte("\033]777;ai-cmd;:ask what is 1+1\007")
 	events, cleaned := extractOSCEvents(data)
 
 	if len(events) != 1 {
@@ -405,17 +405,17 @@ func TestBashInitScriptContent(t *testing.T) {
 	if !strings.Contains(script, "source ~/.bashrc") || !strings.Contains(script, "/etc/profile") {
 		t.Error("bash init should source user environment")
 	}
-	// Must define `tuxai` function (platform.BinaryName) for command interception
-	if !strings.Contains(script, "tuxai()") {
-		t.Error("bash init should define tuxai() function")
+	// Must define `ai-agent` function (platform.BinaryName) for command interception
+	if !strings.Contains(script, "ai-agent()") {
+		t.Error("bash init should define ai-agent() function")
 	}
 	// Must define `:` function override for colon-prefix commands
 	if !strings.Contains(script, ":()") {
 		t.Error("bash init should define :() function override")
 	}
-	// Must have OSC 777 output in the tuxai function
-	if !strings.Contains(script, `\033]777;tuxai-cmd`) {
-		t.Error("bash init should emit OSC 777 tuxai-cmd")
+	// Must have OSC 777 output in the ai-agent function
+	if !strings.Contains(script, `\033]777;ai-cmd`) {
+		t.Error("bash init should emit OSC 777 ai-cmd")
 	}
 	// Must define command_not_found_handle for ":ask", ":help" etc. (no space)
 	if !strings.Contains(script, "command_not_found_handle") {
@@ -429,9 +429,9 @@ func TestBashInitScriptContent(t *testing.T) {
 	if !strings.Contains(script, "preexec") || !strings.Contains(script, "precmd") {
 		t.Error("bash init should have preexec/precmd hooks")
 	}
-	// preexec should skip tuxai commands
-	if !strings.Contains(script, "tuxai\\ *") || !strings.Contains(script, "return") {
-		t.Error("bash init preexec should skip tuxai commands")
+	// preexec should skip ai-agent commands
+	if !strings.Contains(script, "ai-agent\\ *") || !strings.Contains(script, "return") {
+		t.Error("bash init preexec should skip ai-agent commands")
 	}
 }
 
@@ -442,8 +442,8 @@ func TestZshInitScriptContent(t *testing.T) {
 	if !strings.Contains(script, "zle -N accept-line") {
 		t.Error("zsh init should override accept-line widget")
 	}
-	if !strings.Contains(script, `\033]777;tuxai-cmd`) {
-		t.Error("zsh init should emit OSC 777 tuxai-cmd")
+	if !strings.Contains(script, `\033]777;ai-cmd`) {
+		t.Error("zsh init should emit OSC 777 ai-cmd")
 	}
 	if !strings.Contains(script, "add-zsh-hook") {
 		t.Error("zsh init should use add-zsh-hook for preexec/precmd")
@@ -457,8 +457,8 @@ func TestFishInitScriptContent(t *testing.T) {
 	if !strings.Contains(script, `bind \r`) {
 		t.Error("fish init should bind Enter key")
 	}
-	if !strings.Contains(script, `\033]777;tuxai-cmd`) {
-		t.Error("fish init should emit OSC 777 tuxai-cmd")
+	if !strings.Contains(script, `\033]777;ai-cmd`) {
+		t.Error("fish init should emit OSC 777 ai-cmd")
 	}
 	if !strings.Contains(script, "fish_preexec") {
 		t.Error("fish init should use fish_preexec event")
@@ -833,7 +833,7 @@ func TestOSCInterception_SimulatedBashHook(t *testing.T) {
 	waitForOutput(ptmx, "P$", 3*time.Second)
 
 	// Simulate what our bash hook does: emit an OSC 777 sequence
-	ptmx.Write([]byte("printf '\\033]777;tuxai-cmd;:help\\007'\r"))
+	ptmx.Write([]byte("printf '\\033]777;ai-cmd;:help\\007'\r"))
 
 	// Read PTY output and check we can parse the OSC event
 	output, _ := waitForOutput(ptmx, "P$", 3*time.Second)
@@ -845,9 +845,9 @@ func TestOSCInterception_SimulatedBashHook(t *testing.T) {
 		t.Log("Testing extractOSCEvents with synthetic data instead")
 
 		// Fallback: test with synthetic data that mimics the output
-		synth := []byte("P$ printf '...'\r\n\033]777;tuxai-cmd;:help\007P$ ")
+		synth := []byte("P$ printf '...'\r\n\033]777;ai-cmd;:help\007P$ ")
 		events, cleaned := extractOSCEvents(synth)
-		if len(events) != 1 || events[0].Type != "tuxai-cmd" {
+		if len(events) != 1 || events[0].Type != "ai-cmd" {
 			t.Errorf("synthetic OSC extraction failed: events=%+v", events)
 		}
 		if strings.Contains(string(cleaned), "\033]777") {
@@ -857,13 +857,13 @@ func TestOSCInterception_SimulatedBashHook(t *testing.T) {
 		events, cleaned := extractOSCEvents([]byte(output))
 		found := false
 		for _, ev := range events {
-			if ev.Type == "tuxai-cmd" && ev.Payload == ":help" {
+			if ev.Type == "ai-cmd" && ev.Payload == ":help" {
 				found = true
 				break
 			}
 		}
 		if !found {
-			t.Errorf("expected tuxai-cmd event with payload ':help', events=%+v", events)
+			t.Errorf("expected ai-cmd event with payload ':help', events=%+v", events)
 		}
 		if strings.Contains(string(cleaned), "\033]777") {
 			t.Error("cleaned output should not contain OSC sequences")
@@ -1190,12 +1190,12 @@ func TestPTY_RapidCommands(t *testing.T) {
 }
 
 // ============================================================
-// 10. PTY Integration: tuxai/colon function OSC 777 emission
-//     Verifies that `tuxai help` and `:help` emit OSC 777 tuxai-cmd events.
+// 10. PTY Integration: ai-agent/colon function OSC 777 emission
+//     Verifies that `ai-agent help` and `:help` emit OSC 777 ai-cmd events.
 // ============================================================
 
-// TestPTY_TuxaiFunctionEmitsOSC777 verifies that typing "tuxai help" in a bash
-// shell with the init script causes the tuxai() function to emit an OSC 777 sequence.
+// TestPTY_TuxaiFunctionEmitsOSC777 verifies that typing "ai-agent help" in a bash
+// shell with the init script causes the ai-agent() function to emit an OSC 777 sequence.
 func TestPTY_TuxaiFunctionEmitsOSC777(t *testing.T) {
 	if runtime.GOOS == "darwin" {
 		t.Skip("PTY 集成测试在 Linux CI 全量运行；darwin bash3.2 + PTY 时序不稳定，上游亦无 darwin CI")
@@ -1227,19 +1227,19 @@ func TestPTY_TuxaiFunctionEmitsOSC777(t *testing.T) {
 		t.Fatal("timed out waiting for prompt")
 	}
 
-	// Type "tuxai help" and press Enter
-	ptmx.Write([]byte("tuxai help\r"))
+	// Type "ai-agent help" and press Enter
+	ptmx.Write([]byte("ai-agent help\r"))
 
-	// The tuxai() shell function should emit: ESC]777;tuxai-cmd;tuxai help BEL
+	// The ai-agent() shell function should emit: ESC]777;ai-cmd;ai-agent help BEL
 	// Read PTY output and look for the OSC 777 sequence
-	output, found := waitForOutput(ptmx, "\033]777;tuxai-cmd;", 5*time.Second)
+	output, found := waitForOutput(ptmx, "\033]777;ai-cmd;", 5*time.Second)
 	if !found {
-		t.Fatalf("tuxai() function did not emit OSC 777. Output: %q", output)
+		t.Fatalf("ai-agent() function did not emit OSC 777. Output: %q", output)
 	}
 
-	// Verify the payload contains "tuxai help"
-	if !strings.Contains(output, "tuxai help") {
-		t.Errorf("OSC 777 payload should contain 'tuxai help', got: %q", output)
+	// Verify the payload contains "ai-agent help"
+	if !strings.Contains(output, "ai-agent help") {
+		t.Errorf("OSC 777 payload should contain 'ai-agent help', got: %q", output)
 	}
 }
 
@@ -1278,7 +1278,7 @@ func TestPTY_ColonNoSpaceEmitsOSC777(t *testing.T) {
 	// Type ":help" (no space) — should be caught by command_not_found_handle
 	ptmx.Write([]byte(":help\r"))
 
-	output, found := waitForOutput(ptmx, "\033]777;tuxai-cmd;", 5*time.Second)
+	output, found := waitForOutput(ptmx, "\033]777;ai-cmd;", 5*time.Second)
 	if !found {
 		t.Fatalf("command_not_found_handle did not emit OSC 777 for ':help'. Output: %q", output)
 	}
@@ -1323,7 +1323,7 @@ func TestPTY_ColonWithSpaceEmitsOSC777(t *testing.T) {
 	// Type ": help" (with space) — should be caught by :() function override
 	ptmx.Write([]byte(": help\r"))
 
-	output, found := waitForOutput(ptmx, "\033]777;tuxai-cmd;", 5*time.Second)
+	output, found := waitForOutput(ptmx, "\033]777;ai-cmd;", 5*time.Second)
 	if !found {
 		t.Fatalf(":() function did not emit OSC 777 for ': help'. Output: %q", output)
 	}
@@ -1368,7 +1368,7 @@ func TestPTY_ColonAskWithArgsEmitsOSC777(t *testing.T) {
 	// Note: bash parses ":ask" as the command, "what", "is", "docker" as args
 	ptmx.Write([]byte(":ask what is docker\r"))
 
-	output, found := waitForOutput(ptmx, "\033]777;tuxai-cmd;", 5*time.Second)
+	output, found := waitForOutput(ptmx, "\033]777;ai-cmd;", 5*time.Second)
 	if !found {
 		t.Fatalf("command_not_found_handle did not emit OSC 777 for ':ask'. Output: %q", output)
 	}
@@ -1378,7 +1378,7 @@ func TestPTY_ColonAskWithArgsEmitsOSC777(t *testing.T) {
 	}
 }
 
-// TestPTY_TuxaiAskEmitsOSC777 verifies that "tuxai ask how are you" emits correct OSC 777.
+// TestPTY_TuxaiAskEmitsOSC777 verifies that "ai-agent ask how are you" emits correct OSC 777.
 func TestPTY_TuxaiAskEmitsOSC777(t *testing.T) {
 	if runtime.GOOS == "darwin" {
 		t.Skip("PTY 集成测试在 Linux CI 全量运行；darwin bash3.2 + PTY 时序不稳定，上游亦无 darwin CI")
@@ -1409,15 +1409,15 @@ func TestPTY_TuxaiAskEmitsOSC777(t *testing.T) {
 		t.Fatal("timed out waiting for prompt")
 	}
 
-	ptmx.Write([]byte("tuxai ask how are you\r"))
+	ptmx.Write([]byte("ai-agent ask how are you\r"))
 
-	output, found := waitForOutput(ptmx, "\033]777;tuxai-cmd;", 5*time.Second)
+	output, found := waitForOutput(ptmx, "\033]777;ai-cmd;", 5*time.Second)
 	if !found {
-		t.Fatalf("tuxai ask did not emit OSC 777. Output: %q", output)
+		t.Fatalf("ai-agent ask did not emit OSC 777. Output: %q", output)
 	}
 
-	if !strings.Contains(output, "tuxai ask how are you") {
-		t.Errorf("OSC 777 payload should contain 'tuxai ask how are you', got: %q", output)
+	if !strings.Contains(output, "ai-agent ask how are you") {
+		t.Errorf("OSC 777 payload should contain 'ai-agent ask how are you', got: %q", output)
 	}
 }
 
@@ -1453,7 +1453,7 @@ func TestPTY_NormalCommandNotIntercepted(t *testing.T) {
 		t.Fatal("timed out waiting for prompt")
 	}
 
-	// Run a normal command — should NOT produce OSC 777 tuxai-cmd
+	// Run a normal command — should NOT produce OSC 777 ai-cmd
 	ptmx.Write([]byte("echo normal_command_test\r"))
 
 	output, found := waitForOutput(ptmx, "normal_command_test", 3*time.Second)
@@ -1461,9 +1461,9 @@ func TestPTY_NormalCommandNotIntercepted(t *testing.T) {
 		t.Fatalf("normal command did not execute, got: %q", output)
 	}
 
-	// Verify no tuxai-cmd OSC was emitted (preexec/precmd OSC may exist, but not tuxai-cmd)
-	if strings.Contains(output, "\033]777;tuxai-cmd;") {
-		t.Error("normal command should NOT produce tuxai-cmd OSC 777")
+	// Verify no ai-cmd OSC was emitted (preexec/precmd OSC may exist, but not ai-cmd)
+	if strings.Contains(output, "\033]777;ai-cmd;") {
+		t.Error("normal command should NOT produce ai-cmd OSC 777")
 	}
 }
 

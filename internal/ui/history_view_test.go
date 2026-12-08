@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/session"
+	"github.com/tuxbuddy/ai-agent/internal/session"
 )
 
 func TestNewHistoryView(t *testing.T) {

@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/config"
+	"github.com/tuxbuddy/ai-agent/internal/config"
 )
 
 // SSETransport implements Transport for SSE (Server-Sent Events) communication

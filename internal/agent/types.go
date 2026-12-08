@@ -1,9 +1,9 @@
 package agent
 
 import (
-	"github.com/tuxbuddy/tuxai-agent/internal/agent/executor"
-	"github.com/tuxbuddy/tuxai-agent/internal/agent/subagent"
-	"github.com/tuxbuddy/tuxai-agent/internal/tools"
+	"github.com/tuxbuddy/ai-agent/internal/agent/executor"
+	"github.com/tuxbuddy/ai-agent/internal/agent/subagent"
+	"github.com/tuxbuddy/ai-agent/internal/tools"
 )
 
 // Re-export types for backward compatibility.

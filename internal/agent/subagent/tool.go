@@ -3,7 +3,7 @@ package subagent
 import (
 	"context"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/tools"
+	"github.com/tuxbuddy/ai-agent/internal/tools"
 )
 
 // NewTool creates a tool wrapper for a sub-agent with streaming support.

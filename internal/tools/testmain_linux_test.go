@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/sandbox"
+	"github.com/tuxbuddy/ai-agent/internal/sandbox"
 )
 
 // TestMain intercepts the sandbox-apply self-exec pattern.

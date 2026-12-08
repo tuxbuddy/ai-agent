@@ -1,33 +1,33 @@
 # nfpm 打包配置：同一份描述产出 deb 与 rpm。
 # 用法：
 #   go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest
-#   make package-deb package-rpm   # 产出 dist/tuxai_<ver>_amd64.deb / .rpm
-name: tuxai-agent
+#   make package-deb package-rpm   # 产出 dist/ai-agent_<ver>_amd64.deb / .rpm
+name: ai-agent
 arch: ${ARCH}
 platform: linux
 version: ${VERSION}
 section: utils
 priority: optional
-maintainer: TuxAI Agent Authors <tuxai@tuxbuddy.dev>
+maintainer: AI Agent Authors <ai-agent@tuxbuddy.dev>
 description: >
-  TuxAI Agent - terminal-native AI agent (TUI) with sandboxed shell
+  AI Agent - terminal-native AI agent (TUI) with sandboxed shell
   execution, skills, sub-agents and MCP support. Supports Ubuntu, Debian,
   CentOS, Rocky and OpenCloudOS.
-vendor: TuxAI Agent Project
-homepage: https://github.com/tuxbuddy/tuxai-agent
+vendor: AI Agent Project
+homepage: https://github.com/tuxbuddy/ai-agent
 license: GPL-2.0
 
 contents:
-  - src: bin/tuxai
-    dst: /usr/bin/tuxai
-  - src: configs/tuxai_agent/config.json
-    dst: /usr/share/tuxai_agent/config.json.template
+  - src: bin/ai-agent
+    dst: /usr/bin/ai-agent
+  - src: configs/ai_agent/config.json
+    dst: /usr/share/ai_agent/config.json.template
     type: config
-  - src: configs/tuxai_agent/subagents.json
-    dst: /usr/share/tuxai_agent/subagents.json.template
+  - src: configs/ai_agent/subagents.json
+    dst: /usr/share/ai_agent/subagents.json.template
     type: config
-  - src: configs/tuxai_agent/skills/
-    dst: /usr/share/tuxai_agent/skills
+  - src: configs/ai_agent/skills/
+    dst: /usr/share/ai_agent/skills
     type: tree
 
 scripts:

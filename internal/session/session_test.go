@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/llm"
+	"github.com/tuxbuddy/ai-agent/internal/llm"
 )
 
 func TestNewManager(t *testing.T) {

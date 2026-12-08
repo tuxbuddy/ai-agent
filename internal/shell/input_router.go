@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"strings"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/platform"
 )
 
 // OSC 777 escape sequence constants.
@@ -16,14 +16,14 @@ const (
 	oscST     = "\033\\" // alternative string terminator
 
 	// OSC 777 event types
-	oscTypeAiCmd  = "tuxai-cmd"
+	oscTypeAiCmd  = "ai-cmd"
 	oscTypePreexec = "preexec"
 	oscTypePrecmd  = "precmd"
 )
 
 // oscEvent represents a parsed OSC 777 event.
 type oscEvent struct {
-	Type    string // "tuxai-cmd", "ai-toggle", "preexec", "precmd"
+	Type    string // "ai-cmd", "ai-toggle", "preexec", "precmd"
 	Payload string // command text, exit code, etc.
 }
 
@@ -114,7 +114,7 @@ func extractOSCEvents(data []byte) (events []*oscEvent, cleaned []byte) {
 	return events, cleaned
 }
 
-// ParseAiCommand parses a raw command string from OSC 777 tuxai-cmd event.
+// ParseAiCommand parses a raw command string from OSC 777 ai-cmd event.
 // Supports both `:command args` and `ai command args` formats.
 // Returns the command name and arguments string.
 //
@@ -141,7 +141,7 @@ func ParseAiCommandWithPrefix(raw string) (cmd string, args string, colonPrefixe
 	//
 	// Accepted forms:
 	//   ":cmd args"                -> invoke cmd (strict / colonPrefixed=true)
-	//   "<binary> cmd args"        -> invoke cmd (normally "tuxai ...")
+	//   "<binary> cmd args"        -> invoke cmd (normally "ai-agent ...")
 	//   "ai ..."                 -> also accepted as a compat alias when the
 	//                                 active binary differs from "ai"
 	//   bare "<binary>"            -> show help

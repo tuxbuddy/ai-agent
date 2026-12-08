@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/agent"
+	"github.com/tuxbuddy/ai-agent/internal/agent"
 )
 
 // mockSmartOpsAgentWithWarnings is a helper to create test scenarios

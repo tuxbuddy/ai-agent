@@ -10,7 +10,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/platform"
 )
 
 // SkillType defines how a skill is triggered
@@ -303,7 +303,7 @@ func (m *Manager) GetNames() []string {
 }
 
 // GetDefaultSkillsConfigPath returns the default user-level skills directory
-// (e.g. ~/.tuxai_agent/skills/).
+// (e.g. ~/.ai_agent/skills/).
 func GetDefaultSkillsConfigPath() string {
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
@@ -313,7 +313,7 @@ func GetDefaultSkillsConfigPath() string {
 }
 
 // GetSystemSkillsDir returns the system-level skills directory shipped with the
-// installed package (e.g. /usr/share/tuxai_agent/skills/). Skills under this path
+// installed package (e.g. /usr/share/ai_agent/skills/). Skills under this path
 // are loaded automatically and act as defaults that the user can override or
 // disable by placing a same-named skill in their personal skills directory.
 //
@@ -326,7 +326,7 @@ func GetSystemSkillsDir() string {
 }
 
 // GetProjectSkillsDir returns the project-level skills directory path
-// (e.g. <projectRoot>/.tuxai/skills).
+// (e.g. <projectRoot>/.ai/skills).
 func GetProjectSkillsDir(projectRoot string) string {
 	return filepath.Join(projectRoot, "."+platform.ProjectConfigDirName, "skills")
 }

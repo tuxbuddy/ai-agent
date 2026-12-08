@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/config"
-	"github.com/tuxbuddy/tuxai-agent/internal/memory"
-	"github.com/tuxbuddy/tuxai-agent/internal/platform"
-	"github.com/tuxbuddy/tuxai-agent/internal/skills"
-	"github.com/tuxbuddy/tuxai-agent/internal/tools"
+	"github.com/tuxbuddy/ai-agent/internal/config"
+	"github.com/tuxbuddy/ai-agent/internal/memory"
+	"github.com/tuxbuddy/ai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/skills"
+	"github.com/tuxbuddy/ai-agent/internal/tools"
 )
 
 // Builder constructs system prompts for agents.

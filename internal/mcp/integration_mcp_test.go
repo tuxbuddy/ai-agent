@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/tools"
+	"github.com/tuxbuddy/ai-agent/internal/tools"
 )
 
 // TestMCPToolDiscoveryIntegration is an integration test for the complete MCP tool discovery flow

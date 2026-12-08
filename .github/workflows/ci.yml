@@ -54,7 +54,7 @@ jobs:
         run: go build ./...
       - name: 平台识别冒烟（os-release 解析 → 包管理器族）
         run: |
-          go run ./cmd/tuxai -h >/dev/null 2>&1 || true
+          go run ./cmd/ai-agent -h >/dev/null 2>&1 || true
           cat /etc/os-release | head -3
 
   build-release:
@@ -81,5 +81,5 @@ jobs:
         run: make build-release
       - uses: actions/upload-artifact@v4
         with:
-          name: tuxai-${{ matrix.goos }}-${{ matrix.goarch }}
-          path: bin/tuxai
+          name: ai-agent-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: bin/ai-agent

@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/permissions"
-	"github.com/tuxbuddy/tuxai-agent/internal/platform"
-	"github.com/tuxbuddy/tuxai-agent/internal/tools"
+	"github.com/tuxbuddy/ai-agent/internal/permissions"
+	"github.com/tuxbuddy/ai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/tools"
 )
 
 // TestWirePolicyRules_NilPolicy is a defensive guard: WirePolicyRules
@@ -22,7 +22,7 @@ func TestWirePolicyRules_NilPolicy(t *testing.T) {
 
 // TestWirePolicyRules_LoadsUserSettings is the happy-path SPEC-A1
 // regression: with a Bash(git:*) allow rule sitting in
-// ~/.tuxai_agent/settings.json, the wired policy must evaluate
+// ~/.ai_agent/settings.json, the wired policy must evaluate
 // "git push" as BehaviorAllow via the rule path. Before this wiring
 // existed the rule engine was always nil in production, so the
 // rule had zero effect (`git push` would have fallen through to ask).

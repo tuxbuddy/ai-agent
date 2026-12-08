@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/config"
-	"github.com/tuxbuddy/tuxai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/config"
+	"github.com/tuxbuddy/ai-agent/internal/platform"
 )
 
 // TestWelcomeMessage_Integration tests welcome message with a real agent config

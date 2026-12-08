@@ -2,8 +2,8 @@
 package callback
 
 import (
-	"github.com/tuxbuddy/tuxai-agent/internal/agent/executor"
-	"github.com/tuxbuddy/tuxai-agent/internal/tools"
+	"github.com/tuxbuddy/ai-agent/internal/agent/executor"
+	"github.com/tuxbuddy/ai-agent/internal/tools"
 )
 
 // ToToolStreamEvent converts executor.StreamEvent to tools.ToolStreamEvent.

@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/config"
+	"github.com/tuxbuddy/ai-agent/internal/config"
 )
 
 // HTTPTransport implements Transport for HTTP streaming communication.

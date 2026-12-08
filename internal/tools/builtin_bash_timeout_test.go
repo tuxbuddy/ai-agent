@@ -11,8 +11,8 @@ import (
 // microseconds and are safe for -short.
 
 func TestBashTimeout_DefaultsWithoutEnv(t *testing.T) {
-	t.Setenv("TUXAI_BASH_DEFAULT_TIMEOUT_SEC", "")
-	t.Setenv("TUXAI_BASH_MAX_TIMEOUT_SEC", "")
+	t.Setenv("AI_BASH_DEFAULT_TIMEOUT_SEC", "")
+	t.Setenv("AI_BASH_MAX_TIMEOUT_SEC", "")
 
 	if got := getBashDefaultTimeoutSec(); got != defaultBashTimeoutSec {
 		t.Errorf("default = %d, want %d", got, defaultBashTimeoutSec)
@@ -23,8 +23,8 @@ func TestBashTimeout_DefaultsWithoutEnv(t *testing.T) {
 }
 
 func TestBashTimeout_EnvOverrideDefault(t *testing.T) {
-	t.Setenv("TUXAI_BASH_DEFAULT_TIMEOUT_SEC", "45")
-	t.Setenv("TUXAI_BASH_MAX_TIMEOUT_SEC", "")
+	t.Setenv("AI_BASH_DEFAULT_TIMEOUT_SEC", "45")
+	t.Setenv("AI_BASH_MAX_TIMEOUT_SEC", "")
 
 	if got := getBashDefaultTimeoutSec(); got != 45 {
 		t.Errorf("default = %d, want 45", got)
@@ -36,8 +36,8 @@ func TestBashTimeout_EnvOverrideDefault(t *testing.T) {
 }
 
 func TestBashTimeout_EnvOverrideMax(t *testing.T) {
-	t.Setenv("TUXAI_BASH_DEFAULT_TIMEOUT_SEC", "")
-	t.Setenv("TUXAI_BASH_MAX_TIMEOUT_SEC", "1800") // 30 minutes
+	t.Setenv("AI_BASH_DEFAULT_TIMEOUT_SEC", "")
+	t.Setenv("AI_BASH_MAX_TIMEOUT_SEC", "1800") // 30 minutes
 
 	if got := getBashMaxTimeoutSec(); got != 1800 {
 		t.Errorf("max = %d, want 1800", got)
@@ -51,8 +51,8 @@ func TestBashTimeout_EnvOverrideMax(t *testing.T) {
 // silently bump up to at least the default — i.e.
 // max(defaultTimeout, maxTimeout) behaviour.
 func TestBashTimeout_MaxClampedToAtLeastDefault(t *testing.T) {
-	t.Setenv("TUXAI_BASH_DEFAULT_TIMEOUT_SEC", "120")
-	t.Setenv("TUXAI_BASH_MAX_TIMEOUT_SEC", "30") // absurdly low
+	t.Setenv("AI_BASH_DEFAULT_TIMEOUT_SEC", "120")
+	t.Setenv("AI_BASH_MAX_TIMEOUT_SEC", "30") // absurdly low
 
 	if got := getBashMaxTimeoutSec(); got != 120 {
 		t.Errorf("max = %d, want 120 (bumped to default)", got)
@@ -72,14 +72,14 @@ func TestBashTimeout_InvalidEnvIgnored(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run("default/"+tc.name, func(t *testing.T) {
-			t.Setenv("TUXAI_BASH_DEFAULT_TIMEOUT_SEC", tc.val)
+			t.Setenv("AI_BASH_DEFAULT_TIMEOUT_SEC", tc.val)
 			if got := getBashDefaultTimeoutSec(); got != defaultBashTimeoutSec {
 				t.Errorf("default = %d, want %d for env=%q", got, defaultBashTimeoutSec, tc.val)
 			}
 		})
 		t.Run("max/"+tc.name, func(t *testing.T) {
-			t.Setenv("TUXAI_BASH_DEFAULT_TIMEOUT_SEC", "")
-			t.Setenv("TUXAI_BASH_MAX_TIMEOUT_SEC", tc.val)
+			t.Setenv("AI_BASH_DEFAULT_TIMEOUT_SEC", "")
+			t.Setenv("AI_BASH_MAX_TIMEOUT_SEC", tc.val)
 			if got := getBashMaxTimeoutSec(); got != maxBashTimeoutSec {
 				t.Errorf("max = %d, want %d for env=%q", got, maxBashTimeoutSec, tc.val)
 			}

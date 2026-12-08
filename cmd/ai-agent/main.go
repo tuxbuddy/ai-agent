@@ -7,12 +7,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/applog"
-	"github.com/tuxbuddy/tuxai-agent/internal/config"
-	"github.com/tuxbuddy/tuxai-agent/internal/platform"
-	"github.com/tuxbuddy/tuxai-agent/internal/sandbox"
-	"github.com/tuxbuddy/tuxai-agent/internal/shell"
-	"github.com/tuxbuddy/tuxai-agent/internal/ui"
+	"github.com/tuxbuddy/ai-agent/internal/applog"
+	"github.com/tuxbuddy/ai-agent/internal/config"
+	"github.com/tuxbuddy/ai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/sandbox"
+	"github.com/tuxbuddy/ai-agent/internal/shell"
+	"github.com/tuxbuddy/ai-agent/internal/ui"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"

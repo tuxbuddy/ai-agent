@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/config"
+	"github.com/tuxbuddy/ai-agent/internal/config"
 
 	"github.com/charmbracelet/bubbles/textarea"
 	"github.com/charmbracelet/bubbles/textinput"

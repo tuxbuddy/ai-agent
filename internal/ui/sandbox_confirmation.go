@@ -5,7 +5,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/sandbox"
+	"github.com/tuxbuddy/ai-agent/internal/sandbox"
 
 	"github.com/charmbracelet/lipgloss"
 )

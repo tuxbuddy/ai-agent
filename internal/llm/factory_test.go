@@ -3,7 +3,7 @@ package llm
 import (
 	"testing"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/config"
+	"github.com/tuxbuddy/ai-agent/internal/config"
 )
 
 func TestNewClientFromConfig(t *testing.T) {

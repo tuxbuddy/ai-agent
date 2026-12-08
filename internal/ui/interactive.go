@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"time"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/ansi"
+	"github.com/tuxbuddy/ai-agent/internal/ansi"
 )
 
 // InteractiveMode represents different interaction modes

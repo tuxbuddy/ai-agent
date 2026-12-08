@@ -17,7 +17,7 @@ package tools
 import (
 	"testing"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/permissions"
+	"github.com/tuxbuddy/ai-agent/internal/permissions"
 )
 
 // --- NeedsConfirmationForNonBash ------------------------------------------

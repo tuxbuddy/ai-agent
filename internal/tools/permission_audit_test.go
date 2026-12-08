@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/permissions"
+	"github.com/tuxbuddy/ai-agent/internal/permissions"
 )
 
 // Test_PermissionAudit_DisabledByDefault locks in the invariant that

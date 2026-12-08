@@ -7,9 +7,9 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/tuxbuddy/tuxai-agent/pkg/logger"
+	"github.com/tuxbuddy/ai-agent/pkg/logger"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/platform"
 )
 
 var log *logger.Logger

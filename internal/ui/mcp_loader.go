@@ -5,8 +5,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/agent"
-	"github.com/tuxbuddy/tuxai-agent/internal/config"
+	"github.com/tuxbuddy/ai-agent/internal/agent"
+	"github.com/tuxbuddy/ai-agent/internal/config"
 
 	tea "github.com/charmbracelet/bubbletea"
 )

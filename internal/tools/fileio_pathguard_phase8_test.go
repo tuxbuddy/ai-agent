@@ -176,7 +176,7 @@ func TestPathGuard_C4_DangerousDirs(t *testing.T) {
 		"/home/x/proj/.git/hooks/post-commit",
 		"/home/x/.ssh/authorized_keys",
 		"/home/x/.claude/settings.json",
-		"/home/x/.tuxai_agent/settings.json",
+		"/home/x/.ai_agent/settings.json",
 		"/srv/repo/.vscode/launch.json",
 		"/opt/proj/.idea/workspace.xml",
 	}

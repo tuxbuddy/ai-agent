@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/platform"
 )
 
 // ProviderType represents the type of LLM provider
@@ -95,7 +95,7 @@ type SecurityConfig struct {
 	// by an AllowOutsideRoots entry (not yet surfaced in config).
 	//
 	// Resolution precedence (first non-empty wins):
-	//   1. TUXAI_WORKSPACE_ROOT environment variable (EnvPrefix-driven)
+	//   1. AI_WORKSPACE_ROOT environment variable (EnvPrefix-driven)
 	//   2. This field
 	//   3. os.Getwd() at startup
 	//
@@ -168,7 +168,7 @@ func (s *SecurityConfig) ResolveAutoAllowIfSandboxed() bool {
 // ResolveWorkspaceRoot returns the effective workspace root
 // (SPEC-B3). Resolution precedence:
 //
-//  1. TUXAI_WORKSPACE_ROOT env (trimmed; empty treated as unset).
+//  1. AI_WORKSPACE_ROOT env (trimmed; empty treated as unset).
 //  2. s.WorkspaceRoot (trimmed).
 //  3. os.Getwd().
 //  4. "" if all above fail (caller MUST treat empty as "guard
@@ -550,7 +550,7 @@ func LoadConfig(path string) (*AgentConfig, error) {
 		return nil, fmt.Errorf("failed to parse config file: %w", err)
 	}
 
-	// api_key 支持 ${VAR} 环境变量插值（模板 configs/tuxai_agent/config.json
+	// api_key 支持 ${VAR} 环境变量插值（模板 configs/ai_agent/config.json
 	// 即使用 ${DEEPSEEK_API_KEY} 形态）；未设置的环境变量保持字面量，
 	// 避免 os.ExpandEnv 静默清空密钥。
 	for name, p := range config.Providers {
@@ -688,7 +688,7 @@ func (c *AgentConfig) GetLogLevel() string {
 }
 
 // GetDefaultLogPath returns the default log file path based on platform
-// Returns /tmp/<service_name>.log (e.g. /tmp/tuxai-agent.log).
+// Returns /tmp/<service_name>.log (e.g. /tmp/ai-agent.log).
 func GetDefaultLogPath() string {
 	return "/tmp/" + platform.ServiceName + ".log"
 }

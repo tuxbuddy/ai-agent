@@ -3,7 +3,7 @@ package ui
 import (
 	"testing"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/config"
+	"github.com/tuxbuddy/ai-agent/internal/config"
 )
 
 // =====================================================

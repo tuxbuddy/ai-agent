@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/memory"
+	"github.com/tuxbuddy/ai-agent/internal/memory"
 )
 
 // TestWriteMemorySection_WithMemoryLoader tests that memory is injected into system prompt.

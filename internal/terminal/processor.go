@@ -4,8 +4,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/ansi"
-	"github.com/tuxbuddy/tuxai-agent/pkg/logger"
+	"github.com/tuxbuddy/ai-agent/internal/ansi"
+	"github.com/tuxbuddy/ai-agent/pkg/logger"
 )
 
 // OutputProcessor handles terminal output processing

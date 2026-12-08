@@ -46,7 +46,7 @@ func (a *POSIXAdapter) Cleanup() {
 }
 
 func (a *POSIXAdapter) createInitFile() (string, error) {
-	tmpFile, err := os.CreateTemp("", "tuxai-posix-init-*.sh")
+	tmpFile, err := os.CreateTemp("", "ai-agent-posix-init-*.sh")
 	if err != nil {
 		return "", err
 	}
@@ -72,5 +72,5 @@ const posixInitScript = `
 
 # POSIX sh has limited hook support.
 # preexec/precmd are handled by the Go layer scanning PTY output.
-# AI command interception (: and tuxai prefixes) is handled by Go raw mode input.
+# AI command interception (: and ai-agent prefixes) is handled by Go raw mode input.
 `

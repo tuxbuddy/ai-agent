@@ -7,8 +7,8 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/terminal"
-	"github.com/tuxbuddy/tuxai-agent/pkg/logger"
+	"github.com/tuxbuddy/ai-agent/internal/terminal"
+	"github.com/tuxbuddy/ai-agent/pkg/logger"
 )
 
 func TestAddToHistory(t *testing.T) {

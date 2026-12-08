@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/agent/executor"
-	"github.com/tuxbuddy/tuxai-agent/internal/llm"
-	"github.com/tuxbuddy/tuxai-agent/internal/tools"
-	"github.com/tuxbuddy/tuxai-agent/pkg/logger"
+	"github.com/tuxbuddy/ai-agent/internal/agent/executor"
+	"github.com/tuxbuddy/ai-agent/internal/llm"
+	"github.com/tuxbuddy/ai-agent/internal/tools"
+	"github.com/tuxbuddy/ai-agent/pkg/logger"
 )
 
 var log = logger.Default().WithModule("subagent")

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tuxbuddy/tuxai-agent/pkg/logger"
+	"github.com/tuxbuddy/ai-agent/pkg/logger"
 )
 
 func TestCommandTracker_BasicFlow(t *testing.T) {

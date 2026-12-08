@@ -1,5 +1,5 @@
 {
-  "_comment": "TuxAI Agent 配置文件模板 - 请根据实际情况修改",
+  "_comment": "AI Agent 配置文件模板 - 请根据实际情况修改",
   "active_provider": "deepseek",
   "providers": {
     "deepseek": {
@@ -16,5 +16,5 @@
   "max_react_steps": 20,
   "enable_agent_logging": true,
   "agent_log_level": "info",
-  "agent_log_file": "/tmp/tuxai-agent.log"
+  "agent_log_file": "/tmp/ai-agent.log"
 }

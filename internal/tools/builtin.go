@@ -13,8 +13,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/platform"
-	"github.com/tuxbuddy/tuxai-agent/internal/sandbox"
+	"github.com/tuxbuddy/ai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/sandbox"
 )
 
 // Bash-command timeout configuration (Phase 6).
@@ -28,9 +28,9 @@ import (
 // seconds; switching units would break existing prompts).
 // Env overrides use the suffix _SEC:
 //
-//	TUXAI_BASH_DEFAULT_TIMEOUT_SEC — override built-in default (still clamped
+//	AI_BASH_DEFAULT_TIMEOUT_SEC — override built-in default (still clamped
 //	                               to [1, effective-max])
-//	TUXAI_BASH_MAX_TIMEOUT_SEC     — override built-in hard cap (minimum is
+//	AI_BASH_MAX_TIMEOUT_SEC     — override built-in hard cap (minimum is
 //	                               always at least the effective default,
 //	                               i.e. max(default, max))
 //
@@ -544,7 +544,7 @@ func extraReadPaths(cfg *sandbox.Config) []string {
 // bwrap sandbox. Per Phase-5 the sandbox is reserved for *read-only*
 // commands.
 //
-// Override hook: setting env TUXAI_SANDBOX_WRAP_ALL=1 restores the pre-Phase-5
+// Override hook: setting env AI_SANDBOX_WRAP_ALL=1 restores the pre-Phase-5
 // behaviour of wrapping every command. Intended for debugging /
 // regression-testing the old path only; not documented for end users.
 func shouldWrapInSandbox(command string) bool {

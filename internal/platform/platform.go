@@ -12,7 +12,7 @@ import (
 var osLookupEnv = os.LookupEnv
 
 // Build-time variables - injected via ldflags
-// Example: go build -ldflags "-X github.com/tuxbuddy/tuxai-agent/internal/platform.Name=ubuntu"
+// Example: go build -ldflags "-X github.com/tuxbuddy/ai-agent/internal/platform.Name=ubuntu"
 var (
 	// Name is the build-time platform identifier. Empty (default) means
 	// auto-detect from /etc/os-release at runtime — the agent supports
@@ -20,42 +20,42 @@ var (
 	Name = ""
 
 	// AgentName is the display name of the agent
-	AgentName = "tuxai-agent"
+	AgentName = "ai-agent"
 
 	// AgentDescription is a short description of the agent
-	AgentDescription = "TuxAI Agent"
+	AgentDescription = "AI Agent"
 
 	// ConfigDirName is the base name used for per-user / system config
 	// directories. Examples:
 	//   ~/.<ConfigDirName>/            user home
 	//   /etc/<ConfigDirName>/          site-wide system config
 	//   /usr/share/<ConfigDirName>/    shipped assets (skills, templates)
-	ConfigDirName = "tuxai_agent"
+	ConfigDirName = "ai_agent"
 
 	// ProjectConfigDirName is the per-project config directory name (lives
 	// next to the project source, typically dot-prefixed). Examples:
 	//   <project-root>/.<ProjectConfigDirName>/settings.json
 	//   <project-root>/.<ProjectConfigDirName>/skills/<name>/SKILL.md
-	ProjectConfigDirName = "tuxai"
+	ProjectConfigDirName = "ai"
 
 	// ServiceName is the systemd service name
-	ServiceName = "tuxai-agent"
+	ServiceName = "ai-agent"
 
 	// BinaryName is the CLI command name
-	BinaryName = "tuxai"
+	BinaryName = "ai-agent"
 
 	// EnvPrefix is the prefix used for platform-specific environment
-	// variables exposed to the user (e.g. "TUXAI_UI", "TUXAI_NO_MOUSE",
-	// "TUXAI_SYSTEM_SKILLS_DIR"). Code that reads these variables should use
+	// variables exposed to the user (e.g. "AI_UI", "AI_NO_MOUSE",
+	// "AI_SYSTEM_SKILLS_DIR"). Code that reads these variables should use
 	// EnvVar() below.
-	EnvPrefix = "TUXAI"
+	EnvPrefix = "AI"
 )
 
 // PlatformOpenCloudOS is the OpenCloudOS platform identifier (build-time Name value).
 const PlatformOpenCloudOS = "opencloudos"
 
 // EnvVar returns the fully-qualified environment variable name for the
-// current build. Example: EnvVar("UI") returns "TUXAI_UI".
+// current build. Example: EnvVar("UI") returns "AI_UI".
 func EnvVar(name string) string {
 	return EnvPrefix + "_" + name
 }

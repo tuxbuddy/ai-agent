@@ -4,20 +4,20 @@
         package-deb package-rpm
 
 # Project info
-BINARY_NAME=tuxai
-MAIN_PATH=./cmd/tuxai
+BINARY_NAME=ai-agent
+MAIN_PATH=./cmd/ai-agent
 BUILD_DIR=./bin
 
 # Platform info (OpenCloudOS)
 # PLATFORM 为空 = 运行时按 /etc/os-release 自动识别（多发行版默认）
 PLATFORM ?= 
-AGENT_NAME = tuxai-agent
-AGENT_DESC = TuxAI Agent
-CONFIG_DIR = tuxai_agent
-PROJECT_CONFIG_DIR = tuxai
-SERVICE_NAME = tuxai-agent
-BINARY_CMD = tuxai
-ENV_PREFIX = TUXAI
+AGENT_NAME = ai-agent
+AGENT_DESC = AI Agent
+CONFIG_DIR = ai_agent
+PROJECT_CONFIG_DIR = ai-agent
+SERVICE_NAME = ai-agent
+BINARY_CMD = ai-agent
+ENV_PREFIX = AI
 
 # Version info - read from VERSION file, fallback to dev
 VERSION ?= $(shell cat VERSION 2>/dev/null | tr -d '\n' || echo "dev")
@@ -33,21 +33,21 @@ GOMOD=$(GOCMD) mod
 # Release build flags (strip debug info, static link)
 LDFLAGS = -s -w \
     -X main.Version=$(VERSION) \
-    -X github.com/tuxbuddy/tuxai-agent/internal/platform.Name=$(PLATFORM) \
-    -X github.com/tuxbuddy/tuxai-agent/internal/platform.AgentName=$(AGENT_NAME) \
-    -X 'github.com/tuxbuddy/tuxai-agent/internal/platform.AgentDescription=$(AGENT_DESC)' \
-    -X github.com/tuxbuddy/tuxai-agent/internal/platform.ConfigDirName=$(CONFIG_DIR) \
-    -X github.com/tuxbuddy/tuxai-agent/internal/platform.ProjectConfigDirName=$(PROJECT_CONFIG_DIR) \
-    -X github.com/tuxbuddy/tuxai-agent/internal/platform.ServiceName=$(SERVICE_NAME) \
-    -X github.com/tuxbuddy/tuxai-agent/internal/platform.BinaryName=$(BINARY_CMD) \
-    -X github.com/tuxbuddy/tuxai-agent/internal/platform.EnvPrefix=$(ENV_PREFIX)
+    -X github.com/tuxbuddy/ai-agent/internal/platform.Name=$(PLATFORM) \
+    -X github.com/tuxbuddy/ai-agent/internal/platform.AgentName=$(AGENT_NAME) \
+    -X 'github.com/tuxbuddy/ai-agent/internal/platform.AgentDescription=$(AGENT_DESC)' \
+    -X github.com/tuxbuddy/ai-agent/internal/platform.ConfigDirName=$(CONFIG_DIR) \
+    -X github.com/tuxbuddy/ai-agent/internal/platform.ProjectConfigDirName=$(PROJECT_CONFIG_DIR) \
+    -X github.com/tuxbuddy/ai-agent/internal/platform.ServiceName=$(SERVICE_NAME) \
+    -X github.com/tuxbuddy/ai-agent/internal/platform.BinaryName=$(BINARY_CMD) \
+    -X github.com/tuxbuddy/ai-agent/internal/platform.EnvPrefix=$(ENV_PREFIX)
 
 # Default target
 all: clean build test
 
 ## help: Display this help message
 help:
-	@echo "TuxAI Agent - Makefile Commands"
+	@echo "AI Agent - Makefile Commands"
 	@echo "========================================"
 	@echo ""
 	@echo "Usage: make [target]"
@@ -220,15 +220,15 @@ endif
 package-deb: build-release
 	@command -v nfpm >/dev/null 2>&1 || { echo "nfpm 未安装：go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest"; exit 1; }
 	@mkdir -p dist
-	ARCH=$$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/') nfpm package -p deb -f nfpm.yaml -t dist/tuxai-agent_$(VERSION)_$$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').deb
+	ARCH=$$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/') nfpm package -p deb -f nfpm.yaml -t dist/ai-agent_$(VERSION)_$$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').deb
 
 ## package-rpm: Build .rpm via nfpm
 package-rpm: build-release
 	@command -v nfpm >/dev/null 2>&1 || { echo "nfpm 未安装：go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest"; exit 1; }
 	@mkdir -p dist
-	ARCH=$$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/') nfpm package -p rpm -f nfpm.yaml -t dist/tuxai-agent-$(VERSION).$$(uname -m | sed 's/x86_64/x86_64/;s/aarch64/aarch64/').rpm
+	ARCH=$$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/') nfpm package -p rpm -f nfpm.yaml -t dist/ai-agent-$(VERSION).$$(uname -m | sed 's/x86_64/x86_64/;s/aarch64/aarch64/').rpm
 
-## install-agent: Simulate package install of tuxai-agent on this host
+## install-agent: Simulate package install of ai-agent on this host
 install-agent: install-platform
 
 ## install-platform: Internal target that performs the actual install
@@ -298,7 +298,7 @@ install-platform: build-release
 		echo "✅ Staged $(AGENT_NAME) into $(DESTDIR)$(PREFIX) (post-install skipped for staging build)."; \
 	fi
 
-## uninstall-agent: Remove tuxai-agent files installed by `make install-agent`
+## uninstall-agent: Remove ai-agent files installed by `make install-agent`
 uninstall-agent: uninstall-platform
 
 ## uninstall-platform: Internal target — removes binary + shared dir (keeps user config)

@@ -20,7 +20,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/permissions"
+	"github.com/tuxbuddy/ai-agent/internal/permissions"
 )
 
 func TestPersistBashAllowRule_EmptyBaseIsNoOp(t *testing.T) {

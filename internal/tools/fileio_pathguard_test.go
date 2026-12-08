@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	appconfig "github.com/tuxbuddy/tuxai-agent/internal/config"
+	appconfig "github.com/tuxbuddy/ai-agent/internal/config"
 )
 
 // -----------------------------------------------------------------------------
@@ -180,7 +180,7 @@ func TestB2_SmartEditHandler_BlocksDangerousNewFile(t *testing.T) {
 // -----------------------------------------------------------------------------
 
 func TestB3_WorkspaceRoot_FromEnv(t *testing.T) {
-	t.Setenv("TUXAI_WORKSPACE_ROOT", "/tmp/x")
+	t.Setenv("AI_WORKSPACE_ROOT", "/tmp/x")
 
 	var sec appconfig.SecurityConfig
 	got := sec.ResolveWorkspaceRoot()
@@ -191,7 +191,7 @@ func TestB3_WorkspaceRoot_FromEnv(t *testing.T) {
 
 func TestB3_WorkspaceRoot_DefaultCwd(t *testing.T) {
 	// Ensure the env override is unset so we fall through to cwd.
-	t.Setenv("TUXAI_WORKSPACE_ROOT", "")
+	t.Setenv("AI_WORKSPACE_ROOT", "")
 
 	cwd, err := os.Getwd()
 	if err != nil {

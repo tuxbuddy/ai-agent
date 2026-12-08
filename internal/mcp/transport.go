@@ -6,7 +6,7 @@ import (
 	"io"
 	"time"
 
-	"github.com/tuxbuddy/tuxai-agent/pkg/logger"
+	"github.com/tuxbuddy/ai-agent/pkg/logger"
 )
 
 // log is the package-level logger. It is initialised lazily from the

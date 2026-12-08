@@ -39,7 +39,7 @@ function __ai_handle_line
     set -l line (commandline)
     switch "$line"
         case ':*' 'ai *' 'ai'
-            printf '\033]777;tuxai-cmd;%s\007' "$line"
+            printf '\033]777;ai-cmd;%s\007' "$line"
             commandline -r ""
             return
     end

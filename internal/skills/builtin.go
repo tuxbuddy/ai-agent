@@ -5,7 +5,7 @@ package skills
 // Historically a handful of generic skills (skill-creator / code-reviewer /
 // git-expert / debug-assistant) were hard-coded in this file. They are now
 // shipped as real SKILL.md bundles under configs/<config_dir>/skills/
-// (configs/tuxai_agent/skills/), installed by the RPM into
+// (configs/ai_agent/skills/), installed by the RPM into
 // /usr/share/<config_dir>/skills/ and loaded by the `system` tier of the
 // skill loader (internal/skills/loader.go: LoadSystem).
 //

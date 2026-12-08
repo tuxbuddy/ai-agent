@@ -6,7 +6,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/platform"
 )
 
 // EscapePrevention provides protection against sandbox escape attacks.

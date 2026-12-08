@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/platform"
 
 	"golang.org/x/term"
 )

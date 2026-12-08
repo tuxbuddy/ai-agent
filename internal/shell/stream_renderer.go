@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/platform"
 )
 
 // StreamRenderer renders Agent streaming events to the terminal

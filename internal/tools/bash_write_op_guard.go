@@ -37,7 +37,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/permissions"
+	"github.com/tuxbuddy/ai-agent/internal/permissions"
 )
 
 // writeOpCommands maps the base command name to the argument-position

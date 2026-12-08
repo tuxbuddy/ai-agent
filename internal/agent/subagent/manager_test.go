@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/agent/executor"
-	"github.com/tuxbuddy/tuxai-agent/internal/tools"
+	"github.com/tuxbuddy/ai-agent/internal/agent/executor"
+	"github.com/tuxbuddy/ai-agent/internal/tools"
 )
 
 func TestManager_Register(t *testing.T) {

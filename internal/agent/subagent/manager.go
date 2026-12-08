@@ -3,8 +3,8 @@ package subagent
 import (
 	"sync"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/agent/executor"
-	"github.com/tuxbuddy/tuxai-agent/internal/tools"
+	"github.com/tuxbuddy/ai-agent/internal/agent/executor"
+	"github.com/tuxbuddy/ai-agent/internal/tools"
 )
 
 // Manager manages multiple sub-agents.

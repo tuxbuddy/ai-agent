@@ -11,7 +11,7 @@
 请通过以下方式之一联系维护者（请任选仓库 Settings 中配置的私密报告渠道，或由项目维护方提供的安全联系邮箱）：
 
 - 使用托管平台提供的 **Private vulnerability reporting**（若已开启）；或
-- 向维护团队发送邮件，主题包含 `[security] tuxai-agent`。
+- 向维护团队发送邮件，主题包含 `[security] ai-agent`。
 
 建议在报告中包含：
 
@@ -26,7 +26,7 @@
 
 在范围内：
 
-- `tuxai` 二进制及 `cmd/`、`internal/`、`pkg/` 下全部代码
+- `ai-agent` 二进制及 `cmd/`、`internal/`、`pkg/` 下全部代码
 - `configs/` 下随发行版附带的沙箱与权限配置
 - `Makefile`、`scripts/` 下的构建与打包脚本
 
@@ -39,6 +39,6 @@
 
 部署与使用时请务必：
 
-- 勿将真实 API Key 提交到版本库；`~/.tuxai_agent/config.json` 与 `.env` 应仅保存在本机；
+- 勿将真实 API Key 提交到版本库；`~/.ai_agent/config.json` 与 `.env` 应仅保存在本机；
 - 在启用沙箱与权限确认的前提下运行 Agent，避免在无隔离环境中执行不可信任务；
 - 定期更新依赖并关注本仓库安全相关公告。

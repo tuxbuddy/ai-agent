@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/ansi"
-	"github.com/tuxbuddy/tuxai-agent/internal/sandbox"
-	"github.com/tuxbuddy/tuxai-agent/internal/session"
-	"github.com/tuxbuddy/tuxai-agent/internal/terminal"
-	"github.com/tuxbuddy/tuxai-agent/internal/tools"
+	"github.com/tuxbuddy/ai-agent/internal/ansi"
+	"github.com/tuxbuddy/ai-agent/internal/sandbox"
+	"github.com/tuxbuddy/ai-agent/internal/session"
+	"github.com/tuxbuddy/ai-agent/internal/terminal"
+	"github.com/tuxbuddy/ai-agent/internal/tools"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/mattn/go-runewidth"
@@ -707,9 +707,9 @@ func (m *Model) handleKeyMsg(msg tea.KeyMsg) tea.Cmd {
 		return m.handleREPLKeyMsg(msg)
 	}
 
-	// Running command mode: forward keys to PTY for interactive prompts (like tuxai chat Y/n)
+	// Running command mode: forward keys to PTY for interactive prompts (like ai-agent chat Y/n)
 	// This handles the case where a command is running but not yet detected as REPL
-	// (e.g., command_not_found_handle triggering tuxai chat)
+	// (e.g., command_not_found_handle triggering ai-agent chat)
 	if m.useCommandTracker && m.commandTracker.IsRunning() && m.currentBlock != nil {
 		return m.handleRunningCommandKeyMsg(msg)
 	}
@@ -1110,7 +1110,7 @@ func (m *Model) handleREPLKeyMsg(msg tea.KeyMsg) tea.Cmd {
 }
 
 // handleRunningCommandKeyMsg handles keyboard events when a command is running
-// This is used for interactive prompts (like tuxai chat Y/n) that appear during command execution
+// This is used for interactive prompts (like ai-agent chat Y/n) that appear during command execution
 // before the command is detected as REPL mode
 func (m *Model) handleRunningCommandKeyMsg(msg tea.KeyMsg) tea.Cmd {
 	keyStr := msg.String()

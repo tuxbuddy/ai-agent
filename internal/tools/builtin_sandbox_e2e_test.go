@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tuxbuddy/tuxai-agent/internal/sandbox"
+	"github.com/tuxbuddy/ai-agent/internal/sandbox"
 )
 
 // ============================================================
