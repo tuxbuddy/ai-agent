@@ -73,7 +73,7 @@ jobs:
           PATH: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
         run: |
           go run ./cmd/ai-agent -h >/dev/null 2>&1 || true
-          cat /etc/os-release | head -3
+          /usr/bin/head -3 /etc/os-release
 
   build-release:
     name: Release binary (${{ matrix.goos }}-${{ matrix.goarch }})
