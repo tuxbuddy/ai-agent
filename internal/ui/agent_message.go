@@ -324,14 +324,14 @@ func SendMockAgentMessage(message string, block *Block) tea.Cmd {
 
 			time.Sleep(300 * time.Millisecond)
 			process.AddAction("file_info", map[string]interface{}{
-				"paths": []string{"/var/log/syslog.1", "/home/user/downloads/opencloudos.iso"},
+				"paths": []string{"/var/log/syslog.1", "/home/user/downloads/distro-image.iso"},
 			})
 
 			time.Sleep(200 * time.Millisecond)
-			process.AddObservation("syslog.1 is a compressed log file, opencloudos.iso is an installation image")
+			process.AddObservation("syslog.1 is a compressed log file, distro-image.iso is an installation image")
 
 			time.Sleep(200 * time.Millisecond)
-			process.Complete("Large file search complete:\n• /var/log/syslog.1 (850MB) - old log file, safe to delete\n• /home/user/downloads/opencloudos.iso (2.5GB) - installation image, can delete after confirmation\n• /var/lib/docker/overlay2 (1.2GB) - Docker image layers\n• Total space that can be freed: ~4.5GB")
+			process.Complete("Large file search complete:\n• /var/log/syslog.1 (850MB) - old log file, safe to delete\n• /home/user/downloads/distro-image.iso (2.5GB) - installation image, can delete after confirmation\n• /var/lib/docker/overlay2 (1.2GB) - Docker image layers\n• Total space that can be freed: ~4.5GB")
 
 		case "log_analysis":
 			time.Sleep(200 * time.Millisecond)
