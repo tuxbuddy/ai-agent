@@ -172,11 +172,11 @@ func buildAllowedSyscalls(caps Capability) map[uint32]bool {
 
 	// Process management (needed for sh -c)
 	if caps&CapSyscallProc != 0 {
-		for _, sc := range []uint32{
+		for _, sc := range append([]uint32{
 			unix.SYS_EXECVE, unix.SYS_EXECVEAT,
 			unix.SYS_CLONE, unix.SYS_CLONE3,
 			unix.SYS_GETRLIMIT, unix.SYS_SETRLIMIT,
-		} {
+		}, legacyProcSyscalls...) {
 			allowed[sc] = true
 		}
 	}
