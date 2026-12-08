@@ -13,6 +13,8 @@ import (
 	"github.com/tuxbuddy/ai-agent/internal/agent"
 
 	"golang.org/x/sys/unix"
+
+	"github.com/oekit/concurrency/async"
 )
 
 // --- AI interaction methods on PTYShell ---
@@ -67,7 +69,7 @@ func (s *PTYShell) handleAIQuery(query string) {
 	sigCh := make(chan os.Signal, 4)
 	signal.Notify(sigCh, syscall.SIGINT)
 	forceQuitCh := make(chan struct{})
-	go func() {
+	async.GoSafe(func() {
 		first := true
 		for {
 			select {
@@ -95,12 +97,12 @@ func (s *PTYShell) handleAIQuery(query string) {
 				return
 			}
 		}
-	}()
+	})
 	defer signal.Stop(sigCh)
 
 	// Streaming state
 	var (
-		inStreaming    bool
+		inStreaming   bool
 		streamPhase   string
 		hadToolCalls  bool
 		chunkStreamed bool
@@ -207,10 +209,10 @@ func (s *PTYShell) handleAIQuery(query string) {
 		err error
 	}
 	resultCh := make(chan streamResult, 1)
-	go func() {
+	async.GoSafe(func() {
 		_, err := s.agent.SendMessageStream(ctx, query, callback)
 		resultCh <- streamResult{err: err}
-	}()
+	})
 
 	var err error
 	select {
@@ -255,10 +257,10 @@ func (s *PTYShell) handleAIQuery(query string) {
 	// `exit` immediately after a turn and the save goroutine is killed
 	// before the messages reach disk.
 	s.saveWG.Add(1)
-	go func() {
+	async.GoSafe(func() {
 		defer s.saveWG.Done()
 		s.saveSession()
-	}()
+	})
 }
 
 // enableStdinEcho temporarily enables ECHO and ICANON on stdin so the user can
@@ -291,10 +293,10 @@ type readLineResult struct {
 // cancellation signal.
 func readLineAsync(reader *bufio.Reader) <-chan readLineResult {
 	ch := make(chan readLineResult, 1)
-	go func() {
+	async.GoSafe(func() {
 		line, err := reader.ReadString('\n')
 		ch <- readLineResult{line, err}
-	}()
+	})
 	return ch
 }
 

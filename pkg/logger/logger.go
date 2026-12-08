@@ -2,9 +2,11 @@ package logger
 
 import (
 	"fmt"
+	"github.com/oekit/logx/sink"
 	"io"
 	"os"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -71,15 +73,65 @@ func Default() *Logger { return std }
 // Safe to call multiple times — each call swaps the underlying writer and
 // closes the previous file handle, if any.
 func InitDefaultFileLogger(logPath string, level Level) error {
-	f, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
+	f, err := openLogWriter(logPath)
 	if err != nil {
 		return fmt.Errorf("failed to open log file %q: %w", logPath, err)
 	}
 	stdMu.Lock()
 	defer stdMu.Unlock()
 	std.SetWriter(f, f)
-	std.SetLevel(level)
+	std.SetLevel(logLevelFromEnv(level))
 	return nil
+}
+
+// openLogWriter 打开日志写入端：基于 oekit logx/sink 的 RotatingSink
+// （lumberjack）——按大小轮转 + 保留期 + 压缩，替代裸 OpenFile 追加写
+// （长期会话日志无限增长）。参数可用环境变量覆盖：
+//
+//	AI_LOG_ROTATE_MAX_MB      单文件上限，默认 64
+//	AI_LOG_ROTATE_MAX_AGE     保留天数，默认 14
+//	AI_LOG_ROTATE_MAX_BACKUPS 保留历史文件数，默认 7
+//	AI_LOG_ROTATE_COMPRESS    历史压缩，默认 true（仅 "0" 关闭）
+func openLogWriter(logPath string) (*sink.RotatingSink, error) {
+	maxMB := envInt("AI_LOG_ROTATE_MAX_MB", 64)
+	maxAge := envInt("AI_LOG_ROTATE_MAX_AGE", 14)
+	backups := envInt("AI_LOG_ROTATE_MAX_BACKUPS", 7)
+	compress := os.Getenv("AI_LOG_ROTATE_COMPRESS") != "0"
+	opts := []sink.RotatingOption{
+		sink.WithMaxAge(maxAge),
+		sink.WithMaxBackups(backups),
+		sink.WithCompress(compress),
+	}
+	rs, err := sink.NewRotatingSink(logPath, maxMB, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return rs, nil
+}
+
+func envInt(key string, def int) int {
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			return n
+		}
+	}
+	return def
+}
+
+// logLevelFromEnv：LOG_LEVEL 环境变量统一覆盖（oekit 全矩阵口径），
+// 取值 debug/info/warn/error；未设置或非法时返回 fallback。
+func logLevelFromEnv(fallback Level) Level {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("LOG_LEVEL"))) {
+	case "debug":
+		return LevelDebug
+	case "info":
+		return LevelInfo
+	case "warn":
+		return LevelWarn
+	case "error":
+		return LevelError
+	}
+	return fallback
 }
 
 // state is the shared mutable state of a logger family. A parent and all
@@ -102,9 +154,9 @@ type Logger struct {
 	module string
 }
 
-// New creates a new logger instance that writes to a file
+// New creates a new logger instance that writes to a (rotating) file
 func New(logPath string, level Level, module string) (*Logger, error) {
-	f, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
+	f, err := openLogWriter(logPath)
 	if err != nil {
 		return nil, err
 	}

@@ -25,6 +25,8 @@ import (
 	"github.com/creack/pty"
 	"github.com/mattn/go-runewidth"
 	"golang.org/x/sys/unix"
+
+	"github.com/oekit/concurrency/async"
 )
 
 // PTYShell is the PTY-delegated shell that spawns the user's real shell
@@ -59,20 +61,20 @@ type PTYShell struct {
 	// stdinPaused controls whether the stdin→PTY forwarder should discard input.
 	// When an AI query (including confirmation prompts) is active, stdin forwarding
 	// is paused so keystrokes don't leak into the underlying shell.
-	stdinPaused   chan struct{} // closed = paused; re-created on resume
-	stdinResumed  chan struct{} // closed when stdin forwarding should resume
-	stdinPauseMu  sync.Mutex   // protects stdinPaused and stdinResumed
+	stdinPaused  chan struct{} // closed = paused; re-created on resume
+	stdinResumed chan struct{} // closed when stdin forwarding should resume
+	stdinPauseMu sync.Mutex    // protects stdinPaused and stdinResumed
 	// wakePipe is used to interrupt the poll(2) call in forwardStdinToPTY
 	// when pausing stdin forwarding. wakeR is the read end; wakeW is the write end.
 	wakeR *os.File
 	wakeW *os.File
 
 	// Synchronization
-	mu        sync.Mutex
-	saveMu    sync.Mutex     // protects saveSession from concurrent goroutine calls
-	saveWG    sync.WaitGroup // tracks in-flight async saveSession goroutines so cleanup() can wait for them
-	cleanupOnce sync.Once    // ensures cleanup runs exactly once across Close + Run's defer + signal handler
-	done      chan struct{}
+	mu          sync.Mutex
+	saveMu      sync.Mutex     // protects saveSession from concurrent goroutine calls
+	saveWG      sync.WaitGroup // tracks in-flight async saveSession goroutines so cleanup() can wait for them
+	cleanupOnce sync.Once      // ensures cleanup runs exactly once across Close + Run's defer + signal handler
+	done        chan struct{}
 
 	// State for POSIX mode line buffering
 	posixLineBuffer []byte
@@ -174,7 +176,7 @@ func (s *PTYShell) Run() error {
 	// cmd.Process.Wait() return path below and triggers defer s.cleanup().
 	termSig := make(chan os.Signal, 1)
 	signal.Notify(termSig, syscall.SIGTERM, syscall.SIGHUP)
-	go func() {
+	async.GoSafe(func() {
 		sig, ok := <-termSig
 		if !ok {
 			return
@@ -189,7 +191,7 @@ func (s *PTYShell) Run() error {
 		if s.cmd != nil {
 			_ = s.cmd.Signal(syscall.SIGTERM)
 		}
-	}()
+	})
 	defer signal.Stop(termSig)
 
 	// Start bidirectional IO
@@ -239,10 +241,10 @@ func (s *PTYShell) doCleanup() {
 	//    `go s.saveSession()` in chat_mode.go and the goroutine gets
 	//    killed mid-write.
 	done := make(chan struct{})
-	go func() {
+	async.GoSafe(func() {
 		s.saveWG.Wait()
 		close(done)
-	}()
+	})
 	select {
 	case <-done:
 	case <-time.After(shutdownGracePeriod):
@@ -506,8 +508,8 @@ func (s *PTYShell) forwardStdinPOSIX() {
 				// Intercept AI command
 				// Clear the line the user typed (send CR + clear line)
 				fmt.Fprint(os.Stdout, "\r\033[K")
-			cmd, args, colonPrefixed := ParseAiCommandWithPrefix(lineStr)
-			s.handleAiCommand(cmd, args, colonPrefixed)
+				cmd, args, colonPrefixed := ParseAiCommandWithPrefix(lineStr)
+				s.handleAiCommand(cmd, args, colonPrefixed)
 				line = nil
 				continue
 			}
@@ -1547,7 +1549,7 @@ func (s *PTYShell) saveSessionAsync() {
 		return
 	}
 	s.saveWG.Add(1)
-	go func() {
+	async.GoSafe(func() {
 		defer s.saveWG.Done()
 		s.saveMu.Lock()
 		defer s.saveMu.Unlock()
@@ -1561,7 +1563,7 @@ func (s *PTYShell) saveSessionAsync() {
 			// callers via the module logger when applicable.
 			_ = err
 		}
-	}()
+	})
 }
 
 func (s *PTYShell) handleNewSession() {

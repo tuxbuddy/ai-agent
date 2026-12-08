@@ -16,7 +16,7 @@ const (
 	oscST     = "\033\\" // alternative string terminator
 
 	// OSC 777 event types
-	oscTypeAiCmd  = "ai-cmd"
+	oscTypeAiCmd   = "ai-cmd"
 	oscTypePreexec = "preexec"
 	oscTypePrecmd  = "precmd"
 )

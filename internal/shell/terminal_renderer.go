@@ -11,6 +11,8 @@ import (
 	"github.com/tuxbuddy/ai-agent/internal/platform"
 
 	"golang.org/x/term"
+
+	"github.com/oekit/concurrency/async"
 )
 
 // ANSI color codes
@@ -83,7 +85,7 @@ func (sp *Spinner) Start() {
 	sp.start = time.Now()
 	sp.mu.Unlock()
 
-	go func() {
+	async.GoSafe(func() {
 		idx := 0
 		ticker := time.NewTicker(100 * time.Millisecond)
 		defer ticker.Stop()
@@ -107,7 +109,7 @@ func (sp *Spinner) Start() {
 				sp.mu.Unlock()
 			}
 		}
-	}()
+	})
 }
 
 // ClearLine stops the spinner without printing a result line — it just erases
@@ -261,7 +263,6 @@ func RenderInlineBashDecision(writer io.Writer, path string, reason string, useS
 	fmt.Fprintf(writer, "  %s%s%s     %s[a]lways to remember this choice%s\n",
 		colorGray, boxVertical, colorReset, colorGray, colorReset)
 }
-
 
 func RenderRiskBanner(writer io.Writer, level string, description string) {
 	var colorCode string

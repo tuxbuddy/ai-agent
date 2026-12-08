@@ -3,6 +3,7 @@ package logger
 import (
 	"bytes"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -176,7 +177,7 @@ func TestDefaultLoggerInitiallyDiscardsOutput(t *testing.T) {
 	// The default logger should initially use io.Discard
 	// This test verifies that before InitDefaultFileLogger is called,
 	// logs are discarded (not written to stderr which would pollute UI)
-	
+
 	// We can't easily test that output goes to io.Discard,
 	// but we can verify that calling Default() doesn't panic
 	// and that the logger is usable
@@ -184,7 +185,43 @@ func TestDefaultLoggerInitiallyDiscardsOutput(t *testing.T) {
 	if l == nil {
 		t.Fatal("Default logger should not be nil")
 	}
-	
+
 	// Should not panic when logging
 	l.Info("this should be discarded")
+}
+
+func TestInitDefaultFileLoggerRotation(t *testing.T) {
+	t.Setenv("AI_LOG_ROTATE_MAX_MB", "1")
+	t.Setenv("AI_LOG_ROTATE_MAX_AGE", "1")
+	t.Setenv("AI_LOG_ROTATE_MAX_BACKUPS", "2")
+	t.Setenv("LOG_LEVEL", "info")
+
+	dir := t.TempDir()
+	logPath := filepath.Join(dir, "rotate.log")
+
+	l, err := New(logPath, LevelInfo, "rotate-test")
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	defer l.Close()
+
+	// 写 >1MB 触发轮转。
+	line := strings.Repeat("x", 1024) + "\n"
+	for i := 0; i < 1100; i++ { // ~1.1MB
+		l.Info("%s", line)
+	}
+
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rotated := 0
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), "rotate") {
+			rotated++
+		}
+	}
+	if rotated < 2 {
+		t.Errorf("expected rotated files (current + backup), got %d entries: %v", rotated, entries)
+	}
 }
