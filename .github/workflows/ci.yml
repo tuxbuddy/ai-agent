@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.26'
+          go-version: '1.27'
           cache: true
       - name: go build
         run: go build ./...
@@ -36,38 +36,51 @@ jobs:
         container: ['debian:12', 'debian:13', 'ubuntu:24.04', 'rockylinux:9']
     container:
       image: ${{ matrix.container }}
+    # 容器 job 的 PATH 必须 job 级显式给：runner 注入的宿主 PATH 在最小镜像里
+    # 大量路径不存在，node action 子进程（tar/git）按此 PATH 查找会 127。
+    env:
+      PATH: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     steps:
-      - name: 安装构建依赖（发行版最小镜像缺 CA/git）
-        # 显式 bash + PATH：rocky 容器 run-step 默认 sh exec 可能丢 PATH。
-        # 必须在 setup-go 之前：go.mod 的 go 1.27.4 地板会触发工具链下载，无 CA 即失败。
+      - name: 安装构建依赖（发行版最小镜像缺 CA/git/tar/make）
+        # 必须在 checkout/setup-go 之前：go.mod 地板 1.27.4 触发工具链下载需 CA；
+        # checkout 解包需 tar；make build-release 需 make。
         shell: /usr/bin/bash -e {0}
-        env:
-          PATH: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
         run: |
-          export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
           if command -v apt-get >/dev/null 2>&1; then
             apt-get update -qq && apt-get install -y -qq ca-certificates git make tar
-            git config --global --add safe.directory '*' || true
           elif command -v dnf >/dev/null 2>&1; then
             dnf install -y ca-certificates git make tar && update-ca-trust || true
-            git config --global --add safe.directory '*' || true
           elif command -v yum >/dev/null 2>&1; then
             yum install -y ca-certificates git make tar && update-ca-trust || true
-            git config --global --add safe.directory '*' || true
           fi
-          if [ -d /opt/hostedtoolcache/go ]; then
-            go_bin="$(find /opt/hostedtoolcache/go -type f -name go | head -1)"
-            [ -n "$go_bin" ] && ln -sf "$go_bin" /usr/local/bin/go || true
-          fi
+          git config --global --add safe.directory '*' || true
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.26'
+          go-version: '1.27'
           cache: true
+      - name: go build（多发行版 glibc 环境编译冒烟）
+        shell: /usr/bin/bash -e {0}
+        env:
+          GOFLAGS: -buildvcs=false
+        run: go build ./...
+
+  build-release:
+    name: Release binary (${{ matrix.goos }}-${{ matrix.goarch }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goos: linux
+            goarch: amd64
+          - goos: linux
+            goarch: arm64
+    steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.26'
+          go-version: '1.27'
           cache: true
       - name: make build-release
         env:
