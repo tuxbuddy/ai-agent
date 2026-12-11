@@ -8,8 +8,8 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/mattn/go-runewidth v0.0.19
 	github.com/muesli/termenv v0.16.0
-	github.com/oagentkit/guardx v0.30.1
-	github.com/oekit/concurrency v0.44.1
+	github.com/oagentkit/guardx v0.32.0
+	github.com/oekit/concurrency v0.45.0
 	github.com/oekit/logx/sink v0.1.4
 	golang.org/x/sys v0.37.0
 	golang.org/x/term v0.32.0
@@ -25,7 +25,7 @@ require (
 	github.com/clipperhouse/uax29/v2 v2.2.0 // indirect
 	github.com/lucasb-eyer/go-colorful v1.3.0 // indirect
 	github.com/mattn/go-isatty v0.0.20 // indirect
-	github.com/oekit/pkg v0.74.1 // indirect
+	github.com/oekit/pkg v0.76.0 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
 	github.com/xo/terminfo v0.0.0-20220910002029-abceb7e1c41e // indirect
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1 // indirect
