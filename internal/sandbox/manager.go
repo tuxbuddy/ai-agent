@@ -357,6 +357,13 @@ func (m *Manager) SeccompAvailable() bool {
 	return m.seccompOK
 }
 
+// SetSeccompForTest overrides the probed seccomp capability so tests can pin
+// a deterministic "no backend, no seccomp" host regardless of where they run
+// (CI Linux runners have seccomp; macOS does not).
+func (m *Manager) SetSeccompForTest(ok bool) {
+	m.seccompOK = ok
+}
+
 // HasFallbackBackend checks if there's a fallback backend available.
 func (m *Manager) HasFallbackBackend() bool {
 	if m.backend == nil {

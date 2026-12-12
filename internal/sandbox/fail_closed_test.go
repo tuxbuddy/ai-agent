@@ -48,21 +48,16 @@ func stubManager(t *testing.T, cfg *Config, backend *stubBackend) *Manager {
 }
 
 // unavailableManager returns a manager whose sandbox layer is definitively
-// unavailable on every host: enabled mode, no backend, no seccomp. On Linux
-// hosts where seccomp IS available the manager is rebuilt with seccomp-only
-// preference so the tests still exercise the unavailable path.
+// unavailable on every host: enabled mode, no backend, no seccomp.
+// （Linux CI 宿主普遍有 seccomp，macOS 没有 —— 显式关掉以保证路径确定性，
+// 不依赖宿主探测结果。）
 func unavailableManager(t *testing.T) *Manager {
 	t.Helper()
 	cfg := DefaultConfig()
 	cfg.Mode = "enabled"
 	cfg.PreferredBackend = "seccomp-only" // backend stays nil
 	mgr := stubManager(t, cfg, nil)
-	if mgr.SeccompAvailable() {
-		// seccomp-only means seccomp isolation is still active; for the
-		// gate that counts as "no real (filesystem-isolating) backend" —
-		// IsSandboxAvailable is false, which is what these tests pin.
-		t.Logf("host has seccomp; tests pin the no-FS-backend policy path")
-	}
+	mgr.SetSeccompForTest(false)
 	return mgr
 }
 

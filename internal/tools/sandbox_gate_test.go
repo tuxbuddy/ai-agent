@@ -140,6 +140,8 @@ func TestCommandExec_FailClosed_LowRiskDegradesWithMarker(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewManager: %v", err)
 	}
+	// Linux CI 宿主带 seccomp：显式关闭以保证钉住的是"无隔离"降级路径
+	mgr.SetSeccompForTest(false)
 	defer mgr.Close()
 	if sandbox.IsSandboxAvailable(mgr) {
 		t.Skip("host has a real backend; degrade path not simulatable here")
@@ -203,6 +205,8 @@ func TestCommandExec_FailClosed_AllowUnsandboxedExecOptOut(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewManager: %v", err)
 	}
+	// Linux CI 宿主带 seccomp：显式关闭，钉住"完全无隔离"的 opt-out 审计路径
+	mgr.SetSeccompForTest(false)
 	defer mgr.Close()
 	ctx = sandbox.WithContext(ctx, mgr)
 
@@ -238,6 +242,8 @@ func TestCommandExec_MidSessionBackendLoss(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewManager: %v", err)
 	}
+	// Linux CI 宿主带 seccomp：显式关闭，钉住 mid-session 丢失后的无保护标记路径
+	mgr.SetSeccompForTest(false)
 	defer mgr.Close()
 
 	if sandbox.IsSandboxAvailable(mgr) {
