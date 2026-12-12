@@ -63,6 +63,18 @@ type Config struct {
 	// If empty, audit logging is disabled.
 	AuditLogPath string `json:"audit_log_path" yaml:"audit_log_path"`
 
+	// AllowUnsandboxedExec is the explicit bypass switch for the fail-closed
+	// gate (issue #2). Default false = fail closed: when the sandbox layer is
+	// unavailable (no backend / backend lost mid-session), commands the gate
+	// classifies as high-risk (privileged, credential-touching,
+	// exfiltration-capable, system-path-mutating) are REJECTED with
+	// [SANDBOX_UNAVAILABLE]; low-risk read-only commands degrade to
+	// unsandboxed execution but are audited (result=degraded_unsandboxed).
+	// Setting true permits unsandboxed execution of high-risk commands as
+	// well; every such execution is audited (result=bypassed) and warned in
+	// the application log. mode:"disabled" remains the coarser global opt-out.
+	AllowUnsandboxedExec bool `json:"allow_unsandboxed_exec" yaml:"allow_unsandboxed_exec"`
+
 	// Non-interactive mode
 	NonInteractive NonInteractivePolicy `json:"non_interactive" yaml:"non_interactive"`
 }
@@ -214,7 +226,7 @@ func NewManager(logger Logger, config *Config) (*Manager, error) {
 			logger.Warn("sandbox: 建议安装 bubblewrap 以获得完整的安全隔离能力")
 			logInstallHint(logger)
 		} else {
-			logger.Warn("sandbox: 当前没有任何安全隔离保护，命令将以完整权限执行")
+			logger.Warn("sandbox: 当前没有任何安全隔离保护：高危命令将被拒绝执行，低危只读命令将以无保护方式降级执行并记入审计 (issue #2 fail closed)")
 			logger.Warn("sandbox: 强烈建议安装 bubblewrap 来保护系统安全")
 			logInstallHint(logger)
 		}
@@ -587,12 +599,15 @@ func (m *Manager) StatusString() string {
 
 // UserFriendlyStatus returns a brief, non-technical status for display to end users.
 // Returns (message, isWarning). isWarning=true means degraded security.
+//
+// Since issue #2 the degraded states are fail closed: 高危命令将被拒绝执行,
+// 低危只读命令以无保护方式降级执行并记入审计 — 不再是"提示后继续执行".
 func (m *Manager) UserFriendlyStatus() (string, bool) {
 	if m == nil {
-		return "安全沙箱: 未初始化", true
+		return "安全沙箱: 未初始化 (高危命令将被拒绝执行)", true
 	}
 	if m.config.Mode == "disabled" {
-		return "安全沙箱: 已禁用 (配置关闭)", true
+		return "安全沙箱: 已禁用 (配置关闭; 所有命令将无沙箱执行并记入审计)", true
 	}
 	if m.backend != nil && m.backend.Available() {
 		if m.seccompOK {
@@ -601,9 +616,9 @@ func (m *Manager) UserFriendlyStatus() (string, bool) {
 		return "安全沙箱: 已启用 (文件系统隔离)", false
 	}
 	if m.seccompOK {
-		return "安全沙箱: 部分保护 (缺少 bubblewrap，文件系统未隔离)", true
+		return "安全沙箱: 部分保护 (缺少 bubblewrap; 高危命令将被拒绝执行, 建议安装 bubblewrap)", true
 	}
-	return "安全沙箱: 未启用 (建议安装 bubblewrap)", true
+	return "安全沙箱: 不可用 (高危命令将被拒绝执行; 低危只读命令降级执行并记入审计; 建议安装 bubblewrap)", true
 }
 
 // logInstallHint logs installation suggestions when no backend is available.

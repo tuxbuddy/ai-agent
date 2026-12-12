@@ -30,13 +30,21 @@ import (
 type ShouldSandboxDecision struct {
 	UseSandbox bool
 	Reason     string
+	// CapabilityUnavailable distinguishes the two flavours of
+	// UseSandbox=false (issue #2): true means the sandbox *layer* is
+	// missing (no manager / disabled / no backend) — a capability
+	// statement; false means the command itself is exempt from sandboxing
+	// (or empty). Callers must never treat "capability unavailable" as an
+	// exemption: the fail-closed gate (GuardUnsandboxedExecution) decides
+	// whether execution may proceed without protection.
+	CapabilityUnavailable bool
 }
 
 // ShouldSandbox decides whether to wrap `command` in the sandbox.
 //
 // Contract:
-//   - mgr == nil or disabled sandbox                     → (false, "sandbox disabled")
-//   - mgr has no viable backend                          → (false, "no backend")
+//   - mgr == nil or disabled sandbox                     → (false, "sandbox disabled", capability-unavailable)
+//   - mgr has no viable backend                          → (false, "no backend", capability-unavailable)
 //   - command matches Manager.IsCommandExempt            → (false, "explicit exemption")
 //   - otherwise                                          → (true,  "default: sandbox")
 //
@@ -44,13 +52,13 @@ type ShouldSandboxDecision struct {
 // user-facing knob; everything else is sandboxed.
 func ShouldSandbox(mgr *Manager, command string) ShouldSandboxDecision {
 	if mgr == nil {
-		return ShouldSandboxDecision{UseSandbox: false, Reason: "no sandbox manager"}
+		return ShouldSandboxDecision{UseSandbox: false, Reason: "no sandbox manager", CapabilityUnavailable: true}
 	}
 	if !mgr.Enabled() {
-		return ShouldSandboxDecision{UseSandbox: false, Reason: "sandbox disabled"}
+		return ShouldSandboxDecision{UseSandbox: false, Reason: "sandbox disabled", CapabilityUnavailable: true}
 	}
 	if mgr.ActiveBackend() == BackendNone {
-		return ShouldSandboxDecision{UseSandbox: false, Reason: "no sandbox backend available"}
+		return ShouldSandboxDecision{UseSandbox: false, Reason: "no sandbox backend available", CapabilityUnavailable: true}
 	}
 	if strings.TrimSpace(command) == "" {
 		return ShouldSandboxDecision{UseSandbox: false, Reason: "empty command"}

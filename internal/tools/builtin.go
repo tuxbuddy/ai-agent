@@ -250,18 +250,53 @@ func commandExecHandler(ctx context.Context, params map[string]interface{}) (str
 	//   surface that the LLM can react to (e.g. switch to --user install).
 	// False-negative (readonly validator refuses a truly read-only command):
 	//   the command runs without sandbox. No harm done — it was read-only.
+	//
+	// Fail-closed gate (issue #2): BEFORE any unsandboxed execution the
+	// command passes GuardUnsandboxedExecution. When the sandbox layer is
+	// unavailable (no manager / disabled / no backend / backend lost
+	// mid-session), high-risk commands (privileged, credential-touching,
+	// exfiltration-capable, system-path-mutating) are REJECTED with a
+	// [SANDBOX_UNAVAILABLE] error; explicit exemptions and explicit opt-outs
+	// (mode=disabled / allow_unsandboxed_exec) are audited as BYPASS; low-risk
+	// read-only commands degrade with an audit record (result=degraded_
+	// unsandboxed) and an explicit "未被沙箱保护" marker in the output.
 	sandboxMgr := sandbox.FromContext(ctx)
+	sandboxAvailable := sandbox.IsSandboxAvailable(sandboxMgr)
+	// Wrap condition stays on Enabled() (not IsSandboxAvailable): seccomp-only
+	// hosts (no FS backend) still give read-only commands syscall filtering
+	// through execWithSandbox — that protection must not regress. The
+	// fail-closed GATE below, however, requires a real backend: on seccomp-only
+	// hosts high-risk commands are rejected, low-risk ones degrade.
 	if sandboxMgr != nil && sandboxMgr.Enabled() && !sandboxMgr.IsCommandExempt(p.Command) &&
 		shouldWrapInSandbox(p.Command) {
+		// Mid-session backend loss (issue #2 item 3): a stale-yes here is
+		// still caught inside Process.CombinedOutput, which re-checks
+		// backend.Available() before exec and fails closed.
 		// Sandbox path still uses context-based timeout for compatibility
 		execCtx, cancel := context.WithTimeout(ctx, time.Duration(timeout)*time.Second)
 		defer cancel()
 		return execWithSandbox(execCtx, sandboxMgr, p.Command, workDir, timeout)
 	}
 
+	// Unsandboxed execution (write commands by design, or sandbox
+	// unavailable) — run the fail-closed gate first.
+	exempt := sandboxMgr != nil && sandboxMgr.IsCommandExempt(p.Command)
+	if err := sandbox.GuardUnsandboxedExecution(sandboxMgr, p.Command,
+		classifyExecutionRisk(p.Command), exempt); err != nil {
+		return "", err
+	}
+
 	// Direct execution (write commands, or no sandbox available).
 	// Hardened with process-group isolation, output watchdog, env filtering.
-	return execDirect(ctx, p.Command, workDir, timeout)
+	output, err := execDirect(ctx, p.Command, workDir, timeout)
+	if err == nil && sandboxMgr != nil && !sandboxAvailable {
+		// Explicitly mark degraded executions (issue #2: 低危降级执行必须
+		// 显式标记"本次执行未被沙箱保护"; the audit record is written by the gate).
+		// A bare context (no manager wired at all — tests/embedded use) does
+		// not get the suffix: there is no sandbox subsystem to degrade from.
+		output += "\n[!] 注意: 本次执行未被沙箱保护 (sandbox unavailable)"
+	}
+	return output, err
 }
 
 // execDirect executes a command with shell execution hardening:

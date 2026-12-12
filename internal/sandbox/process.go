@@ -104,8 +104,31 @@ func (p *Process) PolicyName() string {
 
 // CombinedOutput executes the command in the sandbox and returns combined output.
 // Routes to the appropriate backend automatically.
+//
+// Fail closed (issue #2): when the backend was lost mid-session, or when no
+// isolation is available at all (and the sandbox was not explicitly disabled
+// by configuration), the command is REJECTED with a *SandboxUnavailableError
+// instead of silently executing without protection.
 func (p *Process) CombinedOutput() ([]byte, error) {
 	backend := p.manager.backend
+
+	// Mid-session backend loss (issue #2 item 3): a backend was selected at
+	// initialisation but is no longer functional right now (e.g. the bwrap
+	// binary was removed while the agent runs). Refuse to execute — the
+	// caller surfaces the same fail-closed policy as a missing backend.
+	if backend != nil && !backend.Available() {
+		p.manager.AuditLog().Log(AuditEvent{
+			Type:    AuditEventViolation,
+			Backend: backend.Type(),
+			Command: p.Command(),
+			Result:  "denied",
+			Detail:  "fail_closed: sandbox backend lost mid-session (Available()=false)",
+		})
+		return nil, &SandboxUnavailableError{
+			Reason:  "sandbox backend lost mid-session",
+			Command: p.Command(),
+		}
+	}
 
 	switch {
 	case backend != nil && backend.Type() == BackendLandlock:
@@ -116,8 +139,24 @@ func (p *Process) CombinedOutput() ([]byte, error) {
 		if p.manager.seccompOK {
 			return p.execWithSeccompOnly()
 		}
-		p.manager.logger.Warn("sandbox: no isolation backend, executing without sandbox")
-		return p.cmd.CombinedOutput()
+		if p.manager.config != nil && p.manager.config.Mode == "disabled" {
+			// Explicit opt-out: the documented contract (mode="disabled")
+			// executes directly; bypasses are audited by the caller's gate.
+			return p.cmd.CombinedOutput()
+		}
+		// Fail closed (issue #2): no isolation available at all — refuse to
+		// execute rather than silently downgrading to unsandboxed exec.
+		p.manager.AuditLog().Log(AuditEvent{
+			Type:    AuditEventViolation,
+			Backend: BackendNone,
+			Command: p.Command(),
+			Result:  "denied",
+			Detail:  "fail_closed: no sandbox backend available",
+		})
+		return nil, &SandboxUnavailableError{
+			Reason:  "no sandbox backend available",
+			Command: p.Command(),
+		}
 	}
 }
 
@@ -163,11 +202,36 @@ func (p *Process) Wait() error {
 }
 
 // execWithSandboxApply uses the self-exec sandbox-apply pattern for Landlock + seccomp.
+//
+// Fail closed (issue #2): when sandbox-apply setup fails in the parent, the
+// command is rejected unless NonInteractivePolicy.AllowUnsandboxed (the
+// explicit opt-out switch) permits unsandboxed execution — in which case the
+// fallback is audited as a BYPASS instead of being silent.
 func (p *Process) execWithSandboxApply() ([]byte, error) {
+	allowUnsandboxed := p.manager.config != nil && p.manager.config.NonInteractive.AllowUnsandboxed
 	if err := p.prepareSandboxApply(); err != nil {
-		// If sandbox-apply setup fails, fall back to direct execution with warning
-		p.manager.logger.Warn("sandbox: sandbox-apply setup failed: %v, executing directly", err)
-		return p.cmd.CombinedOutput()
+		if allowUnsandboxed {
+			p.manager.logger.Warn("sandbox: sandbox-apply setup failed: %v, executing directly (allow_unsandboxed=true)", err)
+			p.manager.AuditLog().Log(AuditEvent{
+				Type:    AuditEventBypass,
+				Backend: p.manager.ActiveBackend(),
+				Command: p.Command(),
+				Result:  "bypassed",
+				Detail:  fmt.Sprintf("sandbox-apply setup failed, explicit unsandboxed fallback: %v", err),
+			})
+			return p.cmd.CombinedOutput()
+		}
+		p.manager.AuditLog().Log(AuditEvent{
+			Type:    AuditEventViolation,
+			Backend: p.manager.ActiveBackend(),
+			Command: p.Command(),
+			Result:  "denied",
+			Detail:  fmt.Sprintf("fail_closed: sandbox-apply setup failed: %v", err),
+		})
+		return nil, &SandboxUnavailableError{
+			Reason:  fmt.Sprintf("sandbox-apply setup failed: %v", err),
+			Command: p.Command(),
+		}
 	}
 	// The child inherits a dup'd copy of the policy pipe via ExtraFiles inside
 	// CombinedOutput (which calls Start). Close the parent's read end once the
