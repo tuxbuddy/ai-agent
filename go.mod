@@ -1,6 +1,6 @@
 module github.com/tuxbuddy/ai-agent
 
-go 1.26.0
+go 1.27.5
 
 require (
 	github.com/charmbracelet/lipgloss v1.1.1
@@ -26,8 +26,11 @@ require (
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/lucasb-eyer/go-colorful v1.4.1 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
+	github.com/oagentkit/agent v0.18.3 // indirect
 	github.com/oekit/pkg v0.82.0 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
 	github.com/xo/terminfo v1.3.1 // indirect
+	github.com/yi-nology/goagent-kernel v0.99.4 // indirect
+	github.com/yi-nology/goagent-runtime v0.21.1 // indirect
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1 // indirect
 )
