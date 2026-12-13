@@ -61,6 +61,9 @@ orchestrate sub-agents and skills.
 - **Skills** system: drop-in directories of Markdown + executable scripts the agent
   can discover and call.
 - **MCP** (Model Context Protocol) client built in.
+- **Multi-host diagnostics** (optional, `ssh.enabled`): connection pool with
+  reuse metrics, ProxyJump chains, and read-only `host_diag` / approval-gated
+  `host_exec` tools over a unified `SshTarget` parse path (issue #4).
 - **Multi-distro packaging**: Makefile produces the `ai-agent` binary; deb/rpm
   packaging and install script for Ubuntu / Debian / CentOS / OpenCloudOS.
 

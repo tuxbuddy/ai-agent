@@ -10,6 +10,7 @@ import (
 
 	"github.com/tuxbuddy/ai-agent/internal/mode"
 	"github.com/tuxbuddy/ai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/ssh"
 )
 
 // ProviderType represents the type of LLM provider
@@ -286,6 +287,11 @@ type AgentConfig struct {
 	// docs/modes.md。环境变量 AI_AGENT_MODE 等可覆盖，见 mode.Config。
 	Mode *mode.Config `json:"mode,omitempty"`
 
+	// Ssh 多主机诊断能力（issue #4）：连接池 + 跳板机（ProxyJump）+
+	// host_diag / host_exec 工具。nil 或 enabled=false 时不注册工具、
+	// 不建池（与未引入该能力前行为一致）。见 internal/ssh。
+	Ssh *ssh.Config `json:"ssh,omitempty"`
+
 	// Runtime environment info (not persisted, populated at runtime)
 	environmentInfo *EnvironmentInfo `json:"-"`
 }
@@ -305,6 +311,7 @@ type agentConfigRaw struct {
 	Sandbox            *SandboxConfig             `json:"sandbox,omitempty"`
 	Security           *SecurityConfig            `json:"security,omitempty"`
 	Mode               *mode.Config               `json:"mode,omitempty"`
+	Ssh                *ssh.Config                `json:"ssh,omitempty"`
 }
 
 // ResolveMode 解析生效运行模式（issue #3）：环境变量覆盖 > 配置文件 >
@@ -333,6 +340,7 @@ func (c *AgentConfig) UnmarshalJSON(data []byte) error {
 	c.Sandbox = raw.Sandbox
 	c.Security = raw.Security
 	c.Mode = raw.Mode
+	c.Ssh = raw.Ssh
 
 	// Parse mcpServers (standard object format).
 	//
@@ -386,6 +394,7 @@ func (c AgentConfig) MarshalJSON() ([]byte, error) {
 		Sandbox            *SandboxConfig             `json:"sandbox,omitempty"`
 		Security           *SecurityConfig            `json:"security,omitempty"`
 		Mode               *mode.Config               `json:"mode,omitempty"`
+		Ssh                *ssh.Config                `json:"ssh,omitempty"`
 	}
 
 	out := agentConfigOut{
@@ -402,6 +411,7 @@ func (c AgentConfig) MarshalJSON() ([]byte, error) {
 		Sandbox:            c.Sandbox,
 		Security:           c.Security,
 		Mode:               c.Mode,
+		Ssh:                c.Ssh,
 	}
 
 	return json.Marshal(out)

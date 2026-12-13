@@ -22,6 +22,7 @@ import (
 	"github.com/tuxbuddy/ai-agent/internal/mode"
 	"github.com/tuxbuddy/ai-agent/internal/sandbox"
 	"github.com/tuxbuddy/ai-agent/internal/skills"
+	"github.com/tuxbuddy/ai-agent/internal/ssh"
 	"github.com/tuxbuddy/ai-agent/internal/tools"
 	"github.com/tuxbuddy/ai-agent/pkg/logger"
 )
@@ -87,7 +88,12 @@ type SmartOpsAgent struct {
 	remoteMu         sync.Mutex // 保护 managed 镜像历史与远端会话 ID
 	managedHistory   []llm.Content
 	managedSessionID string
-	promptBuilder    *prompt.Builder
+
+	// SSH 多主机诊断池（issue #4）。nil = 未启用（不注册工具）。
+	// sshPool.Close 由 agent.Close 调用，回收整链连接与后台 goroutine。
+	sshPool       *ssh.Pool
+	sshStopMF     func() // 周期指标日志停止函数
+	promptBuilder *prompt.Builder
 }
 
 // getConfig returns the current config under read lock.
@@ -331,6 +337,10 @@ func NewSmartOpsAgent(configPath string) (*SmartOpsAgent, error) {
 	// prompt/executor 装配之前完成，保证系统提示能看到 host 资产工具。
 	agentMode := initModeRuntime(ic, cfg, toolRegistry)
 
+	// SSH 多主机诊断池装配（issue #4）：enabled 时注册 host_diag /
+	// host_exec（后者默认变更类）。失败只告警不阻断启动。
+	agentSSHPool, sshStopMetrics := initSSHPool(ic, cfg, toolRegistry)
+
 	// Initialize skills manager
 	skillManager, err := skills.InitializeSkills(projectRoot)
 	if err != nil {
@@ -374,6 +384,8 @@ func NewSmartOpsAgent(configPath string) (*SmartOpsAgent, error) {
 		initWarnings:    ic.warnings,
 		sandboxManager:  sandboxMgr,
 		mode:            agentMode,
+		sshPool:         agentSSHPool,
+		sshStopMF:       sshStopMetrics,
 	}
 	// 保留具体类型引用：确认执行函数注入仍按引擎分派（见
 	// SetConfirmationHandler）。
@@ -767,6 +779,15 @@ func (a *SmartOpsAgent) Close() error {
 	if a.sandboxManager != nil {
 		a.sandboxManager.Close()
 	}
+	// issue #4：关闭 SSH 池（整链回收 + 停后台 goroutine）。
+	if a.sshStopMF != nil {
+		a.sshStopMF()
+		a.sshStopMF = nil
+	}
+	if a.sshPool != nil {
+		a.sshPool.Close()
+		a.sshPool = nil
+	}
 	return a.mcpManager.StopAll()
 }
 
@@ -988,6 +1009,8 @@ func (a *SmartOpsAgent) SetConfirmationHandler(handler *AsyncConfirmationHandler
 	}
 
 	a.confirmationHandler = handler
+	// issue #4：SSH 池在线时把 host_exec 标记为变更类（每次调用必审批）。
+	attachSSHPolicy(handler, a.sshPool)
 	confirmableExecutor := NewConfirmableToolExecutor(a.toolRegistry, handler)
 
 	// issue #2：把 fail-closed 沙箱闸门接进 bash 权限管线。必须在确认
