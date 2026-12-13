@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/tuxbuddy/ai-agent/internal/llm"
@@ -39,6 +40,10 @@ type ReActConfig struct {
 	// ToolStreamExecutor is an optional custom streaming tool executor.
 	// If nil, the default registry stream executor is used.
 	ToolStreamExecutor ToolStreamExecutorFunc
+	// SystemPrompt 可选的当前 system 提示访问器：仅 RuntimeReActExecutor
+	// 消费（每轮以当前值注入 rtchat 接缝，覆盖内存上下文重建）；传统
+	// ReActExecutor 忽略（其 system 提示走 ToolExecutor 内部状态）。
+	SystemPrompt func() string
 }
 
 // ReActExecutor implements the ReAct (Reasoning + Acting) execution pattern.
@@ -194,6 +199,7 @@ func (r *ReActExecutor) executeCore(
 	// Send initial query to LLM (use streaming if handler is provided)
 	var response *llm.LLMResponse
 	var err error
+	started := time.Now()
 
 	if handler != nil && handler.onThoughtChunk != nil {
 		// Use streaming for initial query
@@ -293,6 +299,7 @@ func (r *ReActExecutor) executeCore(
 
 			log.Info("========== ReAct Complete (max steps reached) ==========")
 			log.Info("[step=%d] Summary answer (%d chars):\n%s", stepNum, len(finalAnswer), finalAnswer)
+			r.logEngineMetrics("max_steps_summary", finalAnswer, stepNum, started)
 
 			if handler != nil && handler.onComplete != nil {
 				if err := handler.onComplete(stepNum, finalAnswer); err != nil {
@@ -340,6 +347,7 @@ func (r *ReActExecutor) executeCore(
 
 				log.Info("========== ReAct Complete ==========")
 				log.Info("[step=%d] Final answer (%d chars):\n%s", stepNum, len(finalAnswer), finalAnswer)
+				r.logEngineMetrics("final", finalAnswer, stepNum, started)
 
 				if handler != nil && handler.onComplete != nil {
 					if err := handler.onComplete(stepNum, finalAnswer); err != nil {
@@ -359,6 +367,7 @@ func (r *ReActExecutor) executeCore(
 
 			log.Info("========== ReAct Complete ==========")
 			log.Info("[step=%d] Final answer (%d chars):\n%s", stepNum, len(finalAnswer), finalAnswer)
+			r.logEngineMetrics("final", finalAnswer, stepNum, started)
 
 			if handler != nil && handler.onComplete != nil {
 				if err := handler.onComplete(stepNum, finalAnswer); err != nil {
@@ -540,6 +549,25 @@ func (r *ReActExecutor) GetClient() llm.Client {
 // GetToolRegistry returns the tool registry.
 func (r *ReActExecutor) GetToolRegistry() *tools.Registry {
 	return r.toolRegistry
+}
+
+// logEngineMetrics 输出一行传统引擎的使用量指标（issue #1 验收第 3 项：
+// 「旧 Loop 有下线时间表与使用量指标」的 legacy 侧口径；runtime 引擎在
+// runtime_react.go 的 executeCore 输出对称的 engine=runtime 行）。
+func (r *ReActExecutor) logEngineMetrics(op string, finalAnswer string, steps int, started time.Time) {
+	log.Info("[engine=%s] op=%s steps=%d tool_steps=%d final_len=%d elapsed_ms=%d",
+		LegacyLoopName, op, steps, countToolSteps(r.steps), len(finalAnswer), time.Since(started).Milliseconds())
+}
+
+// countToolSteps 统计带 Action 的步骤数（≈ 工具调用次数）。
+func countToolSteps(steps []Step) int {
+	n := 0
+	for _, s := range steps {
+		if s.Action != nil {
+			n++
+		}
+	}
+	return n
 }
 
 // truncateObservation truncates long observation content with smart head+tail preservation

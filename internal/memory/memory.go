@@ -1,4 +1,9 @@
 // Package memory provides persistent memory storage for machine-related information.
+//
+// pending-kernel-parity（issue #1）：goagent-kernel / goagent-runtime
+// 目前不提供会话记忆层（条目存储/检索/提取/过滤/记忆工具）。本层为
+// 本地差异化能力，kernel 出现对等机制前保持自研；收敛进展见
+// docs/kernel-runtime-convergence.md 的映射表。
 package memory
 
 import (
@@ -60,15 +65,15 @@ type Store struct {
 
 // Config holds memory configuration options.
 type Config struct {
-	Enabled             bool   `json:"enabled"`               // Enable memory feature
-	StoragePath         string `json:"storage_path"`          // Custom storage path
-	AutoExtract         bool   `json:"auto_extract"`          // Auto extract from conversation
-	RequireConfirmation bool   `json:"require_confirmation"`  // Require user confirmation
-	MaxMemories         int    `json:"max_memories"`          // Maximum number of memories
-	MaxCoreMemories     int    `json:"max_core_memories"`     // Maximum number of core memories
-	MaxContextMemories  int    `json:"max_context_memories"`  // Max normal memories to load in context
-	SensitiveFilter     bool   `json:"sensitive_filter"`      // Enable sensitive info filtering
-	LogFilterAttempts   bool   `json:"log_filter_attempts"`   // Log filtered sensitive attempts
+	Enabled             bool   `json:"enabled"`              // Enable memory feature
+	StoragePath         string `json:"storage_path"`         // Custom storage path
+	AutoExtract         bool   `json:"auto_extract"`         // Auto extract from conversation
+	RequireConfirmation bool   `json:"require_confirmation"` // Require user confirmation
+	MaxMemories         int    `json:"max_memories"`         // Maximum number of memories
+	MaxCoreMemories     int    `json:"max_core_memories"`    // Maximum number of core memories
+	MaxContextMemories  int    `json:"max_context_memories"` // Max normal memories to load in context
+	SensitiveFilter     bool   `json:"sensitive_filter"`     // Enable sensitive info filtering
+	LogFilterAttempts   bool   `json:"log_filter_attempts"`  // Log filtered sensitive attempts
 }
 
 // DefaultConfig returns the default memory configuration.

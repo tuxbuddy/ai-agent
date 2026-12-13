@@ -261,6 +261,12 @@ type AgentConfig struct {
 	// ReAct configuration
 	MaxReActSteps int `json:"max_react_steps"` // Maximum steps for ReAct loop
 
+	// UseRuntimeLoop 启用 goagent-runtime agentloop 回合循环引擎
+	// （issue #1 迁移期双跑开关：false = 传统自研 ReAct 循环（默认），
+	// true = runtime 引擎）。运行时可用环境变量 AI_USE_RUNTIME_LOOP
+	// 覆盖（灰度不改配置文件），见 ResolveUseRuntimeLoop。
+	UseRuntimeLoop bool `json:"use_runtime_loop,omitempty"`
+
 	// Logging configuration
 	EnableAgentLogging bool   `json:"enable_agent_logging"` // Enable agent logging
 	AgentLogLevel      string `json:"agent_log_level"`      // Log level: debug, info, warn, error
@@ -285,6 +291,7 @@ type agentConfigRaw struct {
 	UserRules          string                     `json:"user_rules"`
 	ProjectRulesPath   string                     `json:"project_rules_path"`
 	MaxReActSteps      int                        `json:"max_react_steps"`
+	UseRuntimeLoop     bool                       `json:"use_runtime_loop,omitempty"`
 	EnableAgentLogging bool                       `json:"enable_agent_logging"`
 	AgentLogLevel      string                     `json:"agent_log_level"`
 	AgentLogFile       string                     `json:"agent_log_file"`
@@ -305,6 +312,7 @@ func (c *AgentConfig) UnmarshalJSON(data []byte) error {
 	c.UserRules = raw.UserRules
 	c.ProjectRulesPath = raw.ProjectRulesPath
 	c.MaxReActSteps = raw.MaxReActSteps
+	c.UseRuntimeLoop = raw.UseRuntimeLoop
 	c.EnableAgentLogging = raw.EnableAgentLogging
 	c.AgentLogLevel = raw.AgentLogLevel
 	c.AgentLogFile = raw.AgentLogFile
@@ -355,6 +363,7 @@ func (c AgentConfig) MarshalJSON() ([]byte, error) {
 		UserRules          string                     `json:"user_rules,omitempty"`
 		ProjectRulesPath   string                     `json:"project_rules_path,omitempty"`
 		MaxReActSteps      int                        `json:"max_react_steps,omitempty"`
+		UseRuntimeLoop     bool                       `json:"use_runtime_loop,omitempty"`
 		EnableAgentLogging bool                       `json:"enable_agent_logging,omitempty"`
 		AgentLogLevel      string                     `json:"agent_log_level,omitempty"`
 		AgentLogFile       string                     `json:"agent_log_file,omitempty"`
@@ -369,6 +378,7 @@ func (c AgentConfig) MarshalJSON() ([]byte, error) {
 		UserRules:          c.UserRules,
 		ProjectRulesPath:   c.ProjectRulesPath,
 		MaxReActSteps:      c.MaxReActSteps,
+		UseRuntimeLoop:     c.UseRuntimeLoop,
 		EnableAgentLogging: c.EnableAgentLogging,
 		AgentLogLevel:      c.AgentLogLevel,
 		AgentLogFile:       c.AgentLogFile,
@@ -700,6 +710,21 @@ func (c *AgentConfig) GetLogLevel() string {
 		return c.AgentLogLevel
 	}
 	return "info" // default
+}
+
+// ResolveUseRuntimeLoop 解析回合循环引擎开关（issue #1 迁移期双跑）：
+// 环境变量 AI_USE_RUNTIME_LOOP（1/true）优先于配置文件——灰度切换
+// 不用改配置。默认 false = 传统自研 ReAct 循环。
+func (c *AgentConfig) ResolveUseRuntimeLoop() bool {
+	if v := platform.GetenvCompat("USE_RUNTIME_LOOP"); v != "" {
+		switch strings.ToLower(v) {
+		case "1", "true", "yes", "on":
+			return true
+		case "0", "false", "no", "off":
+			return false
+		}
+	}
+	return c.UseRuntimeLoop
 }
 
 // GetDefaultLogPath returns the default log file path based on platform

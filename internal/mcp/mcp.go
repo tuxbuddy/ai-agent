@@ -1,3 +1,11 @@
+// Package mcp 实现 MCP（Model Context Protocol）客户端：stdio/SSE/HTTP
+// 传输、工具发现注册、SSRF 防护。
+//
+// pending-kernel-parity（issue #1）：goagent-kernel v0.99.4 /
+// goagent-runtime v0.21.1 目前不提供 MCP 客户端层（kernel/runtime 包
+// 清单：checkpoint/sideeffect/agentloop/pipeline/...，无 mcp 包）。
+// 本层是本地差异化能力，kernel 提供对等机制前保持自研；收敛进展见
+// docs/kernel-runtime-convergence.md 的映射表。
 package mcp
 
 import (

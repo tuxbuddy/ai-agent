@@ -65,8 +65,9 @@ type SmartOpsAgent struct {
 	subAgentManager *subagent.Manager
 	skillManager    *skills.Manager
 	executor        executor.Executor
-	reactExecutor   *executor.ReActExecutor // Keep reference for confirmation setup
-	llmExecutor     *llm.ToolExecutor       // Keep reference for system prompt updates
+	reactExecutor   *executor.ReActExecutor        // 传统引擎引用（确认执行函数注入）
+	runtimeExecutor *executor.RuntimeReActExecutor // runtime 引擎引用（同上，issue #1）
+	llmExecutor     *llm.ToolExecutor              // Keep reference for system prompt updates
 	// policyEngine        *policy.Engine
 	initWarnings        []InitWarning
 	initWarningsMu      sync.Mutex // protects initWarnings for async MCP loading
@@ -260,13 +261,30 @@ func initLLMExecutor(ic *initContext, toolRegistry *tools.Registry, skillManager
 	return exec, promptBuilder, nil
 }
 
-// initReActExecutor creates the ReAct executor.
-func initReActExecutor(cfg *config.AgentConfig, llmExecutor *llm.ToolExecutor, toolRegistry *tools.Registry) *executor.ReActExecutor {
-	return executor.NewReActExecutor(executor.ReActConfig{
+// initReActExecutor creates the conversation-loop executor.
+//
+// issue #1 迁移期双跑：默认传统自研 ReActExecutor（engine=legacy）；
+// agent.use_runtime_loop（或环境变量 AI_USE_RUNTIME_LOOP）切换到
+// runtime agentloop 引擎（engine=runtime）。两引擎共用同一确认感知
+// 工具执行函数注入面与 system 提示访问器（见 executor.ReActConfig）。
+func initReActExecutor(cfg *config.AgentConfig, llmExecutor *llm.ToolExecutor, toolRegistry *tools.Registry) executor.Executor {
+	base := executor.ReActConfig{
 		Executor:     llmExecutor,
 		ToolRegistry: toolRegistry,
 		MaxSteps:     cfg.MaxReActSteps,
-	})
+		SystemPrompt: llmExecutor.GetSystemPrompt,
+	}
+	if cfg.ResolveUseRuntimeLoop() {
+		re, err := executor.NewRuntimeReActExecutor(base)
+		if err == nil {
+			log.Info("[engine=%s] 回合循环引擎已启用（agent.use_runtime_loop）", executor.RuntimeLoopName)
+			return re
+		}
+		// 装配失败降级传统引擎并告警——产品不能因引擎切换不可用。
+		log.Warn("[engine=%s] 装配失败，降级传统引擎: %v", executor.RuntimeLoopName, err)
+	}
+	log.Info("[engine=%s] 传统自研 ReAct 循环（默认；use_runtime_loop 可切换）", executor.LegacyLoopName)
+	return executor.NewReActExecutor(base)
 }
 
 // // NewSmartOpsAgent creates a new smart operations agent.
@@ -326,23 +344,31 @@ func NewSmartOpsAgent(configPath string) (*SmartOpsAgent, error) {
 		return nil, err
 	}
 
-	// Initialize ReAct executor
-	reactExecutor := initReActExecutor(cfg, llmExecutor, toolRegistry)
+	// Initialize conversation-loop executor（issue #1：引擎按配置双跑）
+	executorImpl := initReActExecutor(cfg, llmExecutor, toolRegistry)
 
-	return &SmartOpsAgent{
+	agent := &SmartOpsAgent{
 		config:          cfg,
 		configPath:      configPath,
 		toolRegistry:    toolRegistry,
 		mcpManager:      mcpManager,
 		subAgentManager: subAgentManager,
 		skillManager:    skillManager,
-		executor:        reactExecutor,
-		reactExecutor:   reactExecutor,
+		executor:        executorImpl,
 		llmExecutor:     llmExecutor,
 		promptBuilder:   promptBuilder,
 		initWarnings:    ic.warnings,
 		sandboxManager:  sandboxMgr,
-	}, nil
+	}
+	// 保留具体类型引用：确认执行函数注入仍按引擎分派（见
+	// SetConfirmationHandler）。
+	if re, ok := executorImpl.(*executor.ReActExecutor); ok {
+		agent.reactExecutor = re
+	}
+	if re, ok := executorImpl.(*executor.RuntimeReActExecutor); ok {
+		agent.runtimeExecutor = re
+	}
+	return agent, nil
 }
 
 // mcpToolDiscoveryTimeout caps the time we wait for ListTools across
@@ -547,8 +573,18 @@ func (a *SmartOpsAgent) GetRawHistory() []llm.Content {
 
 // SetHistory restores the conversation history from a saved session.
 // This allows resuming a previous conversation with full context.
+// issue #1：runtime 引擎的历史在快照里——走 SeedHistory 落快照；
+// 传统引擎保持 client.SetHistory 直写。
 func (a *SmartOpsAgent) SetHistory(history []llm.Content) {
 	if a.executor == nil {
+		return
+	}
+	if a.runtimeExecutor != nil {
+		if err := a.runtimeExecutor.SeedHistory(history); err != nil {
+			log.Error("Restored %d messages to runtime snapshot failed: %v", len(history), err)
+			return
+		}
+		log.Debug("Restored %d messages to runtime snapshot", len(history))
 		return
 	}
 	client := a.executor.GetClient()
@@ -562,6 +598,10 @@ func (a *SmartOpsAgent) SetHistory(history []llm.Content) {
 // This should be called after a task is cancelled to ensure the history is in a valid state.
 func (a *SmartOpsAgent) SanitizeHistory() {
 	if a.executor == nil {
+		return
+	}
+	if a.runtimeExecutor != nil {
+		a.runtimeExecutor.SanitizeHistory()
 		return
 	}
 	client := a.executor.GetClient()
@@ -872,7 +912,9 @@ func (a *SmartOpsAgent) GetInitWarnings() []InitWarning {
 // This enables user confirmation for potentially dangerous operations.
 // SubAgent tools themselves don't require confirmation, but their internal tool calls do.
 func (a *SmartOpsAgent) SetConfirmationHandler(handler *AsyncConfirmationHandler) {
-	if handler == nil || a.reactExecutor == nil {
+	// issue #1：两引擎都必须能接确认执行函数（runtime 引擎的注入点在
+	// RuntimeReActExecutor.SetToolExecutor/SetToolStreamExecutor）。
+	if handler == nil || (a.reactExecutor == nil && a.runtimeExecutor == nil) {
 		return
 	}
 
@@ -942,9 +984,15 @@ func (a *SmartOpsAgent) SetConfirmationHandler(handler *AsyncConfirmationHandler
 		return result.Content, nil
 	}
 
-	// Set custom tool executor for the main agent
-	a.reactExecutor.SetToolExecutor(toolExecFunc)
-	a.reactExecutor.SetToolStreamExecutor(toolStreamExecFunc)
+	// Set custom tool executor for the main agent（按引擎分派注入点）
+	switch {
+	case a.reactExecutor != nil:
+		a.reactExecutor.SetToolExecutor(toolExecFunc)
+		a.reactExecutor.SetToolStreamExecutor(toolStreamExecFunc)
+	case a.runtimeExecutor != nil:
+		a.runtimeExecutor.SetToolExecutor(toolExecFunc)
+		a.runtimeExecutor.SetToolStreamExecutor(toolStreamExecFunc)
+	}
 
 	if a.subAgentManager != nil {
 		for _, sa := range a.subAgentManager.List() {
