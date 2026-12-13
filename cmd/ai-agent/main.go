@@ -214,6 +214,10 @@ func main() {
 		fmt.Fprintf(os.Stderr, "%s[!] file logging disabled: %v%s\n", "\x1b[33m", err, "\x1b[0m")
 	}
 
+	// 平台能力清单：启动时一行日志，显式记录当前平台支持/缺失的能力
+	// （issue #5：缺失能力显式标记 unsupported，不做静默降级）。
+	platform.LogStartupCapabilities()
+
 	// PTY shell（唯一交互形态）
 	s, err := shell.NewPTYShell(*configPath, *shellPath)
 	if err != nil {

@@ -23,6 +23,7 @@ import (
 	"github.com/tuxbuddy/ai-agent/internal/llm"
 	"github.com/tuxbuddy/ai-agent/internal/mcp"
 	"github.com/tuxbuddy/ai-agent/internal/memory"
+	"github.com/tuxbuddy/ai-agent/internal/platform"
 	"github.com/tuxbuddy/ai-agent/internal/session"
 	"github.com/tuxbuddy/ai-agent/internal/skills"
 	"github.com/tuxbuddy/ai-agent/pkg/logger"
@@ -85,6 +86,7 @@ func Init(cliLogPath string, cfg *config.AgentConfig) (string, error) {
 		llm.SetLogger(main)
 		mcp.SetLogger(main)
 		memory.SetLogger(main)
+		platform.SetLogger(main)
 	})
 	return resolved, initErr
 }

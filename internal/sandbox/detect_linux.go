@@ -7,8 +7,48 @@ import (
 	"os/exec"
 	"strings"
 
+	"github.com/tuxbuddy/ai-agent/internal/platform"
 	"golang.org/x/sys/unix"
 )
+
+// init 把沙箱后端的实时探测结果注入平台能力清单（issue #5）。
+// 静态清单只声明「Linux 具备该机制」，本注册把结论精化为
+// 「当前系统实际可用」；platform.Inventory() 首次查询时执行
+// （缓存一次），与 NewManager 的探测互不干扰。
+func init() {
+	platform.SetProbe(platform.CapSandboxBwrap, func() (bool, string) {
+		path, ok := DetectBwrap()
+		if !ok {
+			if path != "" {
+				return false, "bwrap 存在但探测失败（用户命名空间被禁用?）"
+			}
+			return false, "bubblewrap 未安装"
+		}
+		return true, ""
+	})
+	platform.SetProbe(platform.CapSandboxLandlock, func() (bool, string) {
+		if DetectLandlock() <= 0 {
+			return false, "Landlock 不可用（kernel < 5.13 或被禁用）"
+		}
+		return true, ""
+	})
+	platform.SetProbe(platform.CapSandboxSeccomp, func() (bool, string) {
+		if !DetectSeccomp() {
+			return false, "seccomp 不可用"
+		}
+		return true, ""
+	})
+	platform.SetProbe(platform.CapFSBoundary, func() (bool, string) {
+		// 文件系统边界 = bwrap 或 Landlock 任一可用即成立。
+		if _, ok := DetectBwrap(); ok {
+			return true, ""
+		}
+		if DetectLandlock() > 0 {
+			return true, ""
+		}
+		return false, "bubblewrap 与 Landlock 均不可用，文件系统写入无隔离边界"
+	})
+}
 
 // DetectLandlock checks Landlock support and returns the ABI version.
 // Returns 0 if Landlock is not supported.

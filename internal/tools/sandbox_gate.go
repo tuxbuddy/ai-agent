@@ -30,6 +30,7 @@ import (
 	"strings"
 
 	"github.com/tuxbuddy/ai-agent/internal/permissions"
+	"github.com/tuxbuddy/ai-agent/internal/platform"
 	"github.com/tuxbuddy/ai-agent/internal/sandbox"
 )
 
@@ -211,10 +212,22 @@ func CheckSandboxGate(mgr *sandbox.Manager, command string) SandboxGateResult {
 
 // sandboxUnavailableErrorDetail renders the operator-facing hint appended to
 // refusal errors. Enumerates every escape hatch so the LLM / user can act.
+// issue #5：同时追加平台能力清单里确实缺失的沙箱能力标记
+// （[UNSUPPORTED:<capability>]），让模型与用户看到能力边界——
+// 例如 darwin 上是「平台没有沙箱机制」而非「环境未装 bwrap」。
 func sandboxUnavailableErrorDetail(gate SandboxGateResult) string {
-	return fmt.Sprintf(
+	detail := fmt.Sprintf(
 		"[SANDBOX_UNAVAILABLE] refused to execute without sandbox protection (fail closed): %s. "+
 			"Fix: install bubblewrap, set sandbox.allow_unsandboxed=true (audited), "+
 			"or add this command to sandbox.exempt_commands.",
 		gate.Reason)
+	for _, name := range []string{
+		platform.CapSandboxBwrap, platform.CapSandboxLandlock,
+		platform.CapSandboxSeccomp, platform.CapFSBoundary,
+	} {
+		if marker := platform.FormatUnsupported(name); marker != "" {
+			detail += " " + marker
+		}
+	}
+	return detail
 }

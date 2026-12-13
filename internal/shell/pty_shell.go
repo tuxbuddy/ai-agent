@@ -779,6 +779,18 @@ func (s *PTYShell) initAgent(configPath string) {
 		fmt.Fprintf(os.Stderr, "%s[!] 安全沙箱: 未初始化，命令将以完整权限执行%s\n", colorYellow, colorReset)
 	}
 
+	// 平台能力边界提示（issue #5）：沙箱相关能力缺失时显式告知用户
+	// 「缺的是哪项平台能力」与后果，而不是静默降级。每个缺失能力一行
+	// [UNSUPPORTED:name] 标记，与命令拒绝错误消息共用同一渲染。
+	for _, name := range []string{
+		platform.CapSandboxBwrap, platform.CapSandboxLandlock,
+		platform.CapSandboxSeccomp, platform.CapFSBoundary,
+	} {
+		if marker := platform.FormatUnsupported(name); marker != "" {
+			fmt.Fprintf(os.Stderr, "%s[!] %s%s\n", colorYellow, marker, colorReset)
+		}
+	}
+
 	// Show init warnings.
 	//
 	// We deliberately skip "MCP" warnings here: MCP servers are loaded

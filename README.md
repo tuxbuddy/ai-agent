@@ -10,6 +10,25 @@ orchestrate sub-agents and skills.
 | ------------------- | ------- | ----------------- |
 | Linux (amd64/arm64) | `ai-agent` | `~/.ai_agent/` |
 
+### 平台能力边界（issue #5）
+
+上表只列出经过验证的平台。macOS（darwin）目前处于**受限运行**形态，
+仅通过 `GOOS=darwin` 编译与单测 CI 验证，**不在此声明完整支持**：
+
+- **可用**：PTY 终端交互、SIGTERM/SIGHUP/SIGWINCH 信号处理（退出前落盘会话）、
+  全部纯逻辑安全检查（命令风险分类、路径守卫、权限规则）。
+- **不可用（显式 unsupported）**：沙箱后端 bwrap / Landlock / seccomp 均为
+  Linux 专有机制，darwin 上没有文件系统隔离边界。
+- **后果**：沙箱不可用时走 fail-closed 策略（issue #2）——高危命令
+  （特权提升 / 系统路径写入 / 凭证访问 / 外联）直接**拒绝执行**；
+  低危命令降级为无沙箱执行并记审计；`sandbox.allow_unsandboxed: true`
+  可显式放宽（每次降级均记录）。
+- **可查询**：平台能力清单见 `internal/platform`（`Inventory()` /
+  `FormatUnsupported()`）；缺失能力以 `[UNSUPPORTED:<capability>]` 标记
+  出现在启动日志（一行摘要）与命令拒绝错误消息中。
+- Linux 发行版上，沙箱后端缺 bwrap 时同样走上述 fail-closed 策略，
+  能力清单会以探针结果精化 `sandbox.bwrap` 等条目的可用性。
+
 支持 Ubuntu / Debian / CentOS / Rocky / OpenCloudOS 等发行版：运行时按
 `/etc/os-release` 自动识别发行族并切换包管理器提示（apt / dnf / yum）。
 
