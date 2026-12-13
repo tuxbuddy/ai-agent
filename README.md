@@ -32,6 +32,23 @@ orchestrate sub-agents and skills.
 支持 Ubuntu / Debian / CentOS / Rocky / OpenCloudOS 等发行版：运行时按
 `/etc/os-release` 自动识别发行族并切换包管理器提示（apt / dnf / yum）。
 
+### 运行模式（issue #3）
+
+`ai-agent` 支持三种显式运行模式，由 `config.json` 的 `mode` 段（或环境
+变量 `AI_AGENT_MODE`）选择：
+
+- **local**（默认）— 独立运行，诊断本机，模型直连，本地会话。行为与
+  未引入模式语义之前完全一致。
+- **managed** — 连接 ai-service：对话回合由服务端模型执行（SSE 远端
+  会话，含断线重连），主机资产来自 manage-service。
+- **hybrid** — 本地执行 + 远端上下文：本地模型/本地会话不变，叠加
+  manage-service 主机资产只读工具（`list_nodes` / `get_node` /
+  `get_node_metrics_latest`）作为诊断上下文。
+
+行为差异表、配置形态、鉴权/SSRF 防护要求与已知边界见
+[`docs/modes.md`](./docs/modes.md)。安全基线（变更类动作确认管线、
+沙箱 fail-closed、SSRF 防护）在三种模式下完全一致。
+
 > 迁移自 https://gitee.com/OpenCloudOS/ocai-agent（GPL-2.0），原名为 ocai-agent。
 
 ## Features

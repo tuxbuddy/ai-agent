@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/tuxbuddy/ai-agent/internal/mode"
 	"github.com/tuxbuddy/ai-agent/internal/platform"
 )
 
@@ -280,6 +281,11 @@ type AgentConfig struct {
 	// decides *whether* the user must approve it first.
 	Security *SecurityConfig `json:"security,omitempty"`
 
+	// Mode 显式运行模式（issue #3）：local（默认）/ managed / hybrid。
+	// 决定会话存储、模型来源与可访问资源边界；见 internal/mode 与
+	// docs/modes.md。环境变量 AI_AGENT_MODE 等可覆盖，见 mode.Config。
+	Mode *mode.Config `json:"mode,omitempty"`
+
 	// Runtime environment info (not persisted, populated at runtime)
 	environmentInfo *EnvironmentInfo `json:"-"`
 }
@@ -298,6 +304,14 @@ type agentConfigRaw struct {
 	MCPServers         map[string]json.RawMessage `json:"mcpServers,omitempty"`
 	Sandbox            *SandboxConfig             `json:"sandbox,omitempty"`
 	Security           *SecurityConfig            `json:"security,omitempty"`
+	Mode               *mode.Config               `json:"mode,omitempty"`
+}
+
+// ResolveMode 解析生效运行模式（issue #3）：环境变量覆盖 > 配置文件 >
+// 默认 local。语法错误（未知模式名）原样返回；跨字段校验交给
+// Resolved.Validate（调用方决定是致命错误还是降级告警）。
+func (c *AgentConfig) ResolveMode() (*mode.Resolved, error) {
+	return c.Mode.Resolve()
 }
 
 // UnmarshalJSON implements custom JSON unmarshaling for standard mcpServers object format
@@ -318,6 +332,7 @@ func (c *AgentConfig) UnmarshalJSON(data []byte) error {
 	c.AgentLogFile = raw.AgentLogFile
 	c.Sandbox = raw.Sandbox
 	c.Security = raw.Security
+	c.Mode = raw.Mode
 
 	// Parse mcpServers (standard object format).
 	//
@@ -370,6 +385,7 @@ func (c AgentConfig) MarshalJSON() ([]byte, error) {
 		MCPServers         map[string]MCPServerConfig `json:"mcpServers,omitempty"`
 		Sandbox            *SandboxConfig             `json:"sandbox,omitempty"`
 		Security           *SecurityConfig            `json:"security,omitempty"`
+		Mode               *mode.Config               `json:"mode,omitempty"`
 	}
 
 	out := agentConfigOut{
@@ -385,6 +401,7 @@ func (c AgentConfig) MarshalJSON() ([]byte, error) {
 		MCPServers:         mcpServersMap,
 		Sandbox:            c.Sandbox,
 		Security:           c.Security,
+		Mode:               c.Mode,
 	}
 
 	return json.Marshal(out)

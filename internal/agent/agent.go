@@ -19,6 +19,7 @@ import (
 	"github.com/tuxbuddy/ai-agent/internal/llm"
 	"github.com/tuxbuddy/ai-agent/internal/mcp"
 	"github.com/tuxbuddy/ai-agent/internal/memory"
+	"github.com/tuxbuddy/ai-agent/internal/mode"
 	"github.com/tuxbuddy/ai-agent/internal/sandbox"
 	"github.com/tuxbuddy/ai-agent/internal/skills"
 	"github.com/tuxbuddy/ai-agent/internal/tools"
@@ -78,7 +79,15 @@ type SmartOpsAgent struct {
 	// Memory management
 	memoryManager *memory.Manager
 	memoryLoader  *memory.Loader
-	promptBuilder *prompt.Builder
+
+	// 运行模式运行时（issue #3）。mode==nil 或 mode.res.Mode==local 时
+	// 一切行为与引入模式语义之前完全一致；managed 模式下对话回合路由
+	// 到 ai-service，managedHistory/managedSessionID 为本地只读镜像。
+	mode             *modeRuntime
+	remoteMu         sync.Mutex // 保护 managed 镜像历史与远端会话 ID
+	managedHistory   []llm.Content
+	managedSessionID string
+	promptBuilder    *prompt.Builder
 }
 
 // getConfig returns the current config under read lock.
@@ -317,6 +326,11 @@ func NewSmartOpsAgent(configPath string) (*SmartOpsAgent, error) {
 	toolRegistry := tools.NewRegistry()
 	tools.RegisterAllTools(toolRegistry)
 
+	// 运行模式装配（issue #3）：managed/hybrid 按需注册远端客户端与
+	// 主机资产只读工具；失败降级 local 并记录 initWarning。必须在
+	// prompt/executor 装配之前完成，保证系统提示能看到 host 资产工具。
+	agentMode := initModeRuntime(ic, cfg, toolRegistry)
+
 	// Initialize skills manager
 	skillManager, err := skills.InitializeSkills(projectRoot)
 	if err != nil {
@@ -359,6 +373,7 @@ func NewSmartOpsAgent(configPath string) (*SmartOpsAgent, error) {
 		promptBuilder:   promptBuilder,
 		initWarnings:    ic.warnings,
 		sandboxManager:  sandboxMgr,
+		mode:            agentMode,
 	}
 	// 保留具体类型引用：确认执行函数注入仍按引擎分派（见
 	// SetConfirmationHandler）。
@@ -448,6 +463,12 @@ func (a *SmartOpsAgent) LoadMCPServersAsync(ctx context.Context, callback func(s
 
 // SendMessage sends a message to the agent.
 func (a *SmartOpsAgent) SendMessage(ctx context.Context, message string) (string, error) {
+	// managed 模式：对话回合由 ai-service 服务端模型执行（远端会话），
+	// 本地 LLM 客户端与记忆/系统提示更新均不参与（issue #3）。
+	if a.isManaged() {
+		return a.managedTurn(ctx, message, nil)
+	}
+
 	// Inject relevant memory context into system prompt before each message
 	a.UpdateSystemPromptWithMemory(message)
 
@@ -457,6 +478,11 @@ func (a *SmartOpsAgent) SendMessage(ctx context.Context, message string) (string
 
 // SendMessageStream sends a message with streaming callbacks.
 func (a *SmartOpsAgent) SendMessageStream(ctx context.Context, message string, cb StreamCallback) (string, error) {
+	// managed 模式：远端 SSE 回合（事件映射见 managedTurn）。
+	if a.isManaged() {
+		return a.managedTurn(ctx, message, cb)
+	}
+
 	// Inject relevant memory context into system prompt before each message
 	a.UpdateSystemPromptWithMemory(message)
 
@@ -557,6 +583,11 @@ func (a *SmartOpsAgent) GetHistory() []llm.Message {
 
 // ClearHistory clears the conversation history.
 func (a *SmartOpsAgent) ClearHistory() {
+	// managed 模式：清空本地镜像并让下一回合开新远端会话。
+	if a.isManaged() {
+		a.clearManagedHistory()
+		return
+	}
 	if a.executor != nil {
 		a.executor.ClearHistory()
 	}
@@ -565,6 +596,11 @@ func (a *SmartOpsAgent) ClearHistory() {
 // GetRawHistory returns the raw conversation history as llm.Content slice.
 // This is useful for session persistence where we need the complete history.
 func (a *SmartOpsAgent) GetRawHistory() []llm.Content {
+	// managed 模式：返回本地镜像（远端会话真相在 ai-service，镜像只含
+	// 问答主干，供 :history 持久化与展示）。
+	if a.isManaged() {
+		return a.managedRawHistory()
+	}
 	if a.executor == nil {
 		return nil
 	}
@@ -597,6 +633,11 @@ func (a *SmartOpsAgent) SetHistory(history []llm.Content) {
 // SanitizeHistory cleans up incomplete tool calls from the conversation history.
 // This should be called after a task is cancelled to ensure the history is in a valid state.
 func (a *SmartOpsAgent) SanitizeHistory() {
+	// managed 模式：本地镜像是 append-only 的问答主干，无半截工具调用
+	// 形态，无需清洗。
+	if a.isManaged() {
+		return
+	}
 	if a.executor == nil {
 		return
 	}
@@ -633,6 +674,18 @@ func (a *SmartOpsAgent) SanitizeHistory() {
 //
 // Returns true if a message was dropped.
 func (a *SmartOpsAgent) DropTrailingUserMessage() bool {
+	// managed 模式：回合结束才落镜像，取消路径不会产生悬挂 user 消息；
+	// 但为稳妥仍检查镜像尾部（防御未来在回合中途落镜像的实现）。
+	if a.isManaged() {
+		a.remoteMu.Lock()
+		defer a.remoteMu.Unlock()
+		n := len(a.managedHistory)
+		if n > 0 && a.managedHistory[n-1].Role == "user" {
+			a.managedHistory = a.managedHistory[:n-1]
+			return true
+		}
+		return false
+	}
 	if a.executor == nil {
 		return false
 	}
@@ -730,6 +783,22 @@ func (a *SmartOpsAgent) GetMCPManager() *mcp.MCPManager {
 // GetSandboxManager returns the sandbox manager.
 func (a *SmartOpsAgent) GetSandboxManager() *sandbox.Manager {
 	return a.sandboxManager
+}
+
+// GetMode 返回生效运行模式（issue #3）。mode 未装配（极端场景/测试直构）
+// 时返回 local——与历史行为一致。
+func (a *SmartOpsAgent) GetMode() string {
+	if a.mode == nil || a.mode.res == nil || a.mode.res.Mode == "" {
+		return string(mode.ModeLocal)
+	}
+	return a.mode.res.Mode.String()
+}
+
+// GetRemoteSessionID 返回 managed 模式当前远端会话 ID（未开始回合为空）。
+func (a *SmartOpsAgent) GetRemoteSessionID() string {
+	a.remoteMu.Lock()
+	defer a.remoteMu.Unlock()
+	return a.managedSessionID
 }
 
 // SetSandboxConfirmFunc sets the callback used to request user confirmation
