@@ -122,3 +122,30 @@ DNS 解析层复检防 rebinding）。注意默认策略**禁私网网段**：�
   manage-service#9 补齐。
 - `get_node_metrics_latest` 当前为诚实降级形态（见上）。
 - 断线重连只覆盖「首事件前」；中途断流不重放（有意为之）。
+
+## system-monitor MCP 接入（深度诊断）
+
+system-monitor 以 stdio MCP 暴露 33 个工具与 3 个诊断工作流 prompt
+（`system-monitor mcp`，换行分隔 JSON-RPC 2.0 / MCP `2025-06-18`）。
+ai-agent 经既有 `mcpServers` 配置把它接入任意模式（local/managed/hybrid
+行为一致，工具经统一确认管线与沙箱闸门）：
+
+```json
+{
+  "mcpServers": {
+    "system-monitor": {
+      "transport": "stdio",
+      "command": "system-monitor",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+- 远端节点深度诊断：local 模式直接读本机 `system-monitor mcp`；managed/
+  hybrid 模式可先经 `host_diag`/`host_exec`（#4）在目标节点以 SSH 执行
+  `system-monitor mcp` 侧的等价查询命令，或经 ai-service 侧编排
+  （ai-service 的诊断工具组面向 manage-service 资产）。
+- 事件契约共享：内核事件/直方图走 `bpf-event/v1`（system-monitor 为
+  契约权威仓），manage-agent `ebpf-sensor` 产事件 → manage-service 摄取
+  → ai-service 证据消费。
