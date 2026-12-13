@@ -111,7 +111,7 @@ func ApplyLandlock(policy *SandboxPolicy, abiVersion int) error {
 
 	// 2. Create ruleset
 	rulesetFd, err := landlockCreateRuleset(
-		&unix.LandlockRulesetAttr{Access_fs: handledAccess},
+		&unix.LandlockRulesetAttr{Handled_access_fs: handledAccess},
 		0,
 	)
 	if err != nil {

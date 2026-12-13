@@ -38,9 +38,10 @@ func TestBuildAllowedSyscalls_Base(t *testing.T) {
 	}
 
 	// Process management should NOT be present
-	procSyscalls := []uint32{
-		syscall.SYS_EXECVE, syscall.SYS_CLONE, syscall.SYS_FORK,
-	}
+	// FORK/VFORK 仅 amd64 有 legacy 表（per-arch shim，arm64 走 clone）。
+	procSyscalls := append([]uint32{
+		syscall.SYS_EXECVE, syscall.SYS_CLONE,
+	}, legacyProcSyscalls...)
 	for _, sc := range procSyscalls {
 		if allowed[sc] {
 			t.Errorf("process syscall %d should NOT be allowed with CapNone", sc)
@@ -97,9 +98,9 @@ func TestBuildAllowedSyscalls_WithNet(t *testing.T) {
 func TestBuildAllowedSyscalls_WithProc(t *testing.T) {
 	allowed := buildAllowedSyscalls(CapSyscallProc)
 
-	procSyscalls := []uint32{
-		syscall.SYS_EXECVE, syscall.SYS_CLONE, syscall.SYS_FORK, syscall.SYS_VFORK,
-	}
+	procSyscalls := append([]uint32{
+		syscall.SYS_EXECVE, syscall.SYS_CLONE,
+	}, legacyProcSyscalls...) // amd64 的 FORK/VFORK 经 per-arch shim
 	for _, sc := range procSyscalls {
 		if !allowed[sc] {
 			t.Errorf("process syscall %d should be allowed with CapSyscallProc", sc)
