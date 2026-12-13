@@ -151,6 +151,7 @@ func initSandboxManager(ic *initContext) *sandbox.Manager {
 			IsolateNetwork:   ic.cfg.Sandbox.IsolateNetwork,
 			WorkDir:          ic.cfg.Sandbox.WorkDir,
 			AuditLogPath:     ic.cfg.Sandbox.AuditLogPath,
+			AllowUnsandboxed: ic.cfg.Sandbox.AllowUnsandboxed,
 		}
 		if ic.cfg.Sandbox.IsolatePID != nil {
 			sandboxCfg.IsolatePID = *ic.cfg.Sandbox.IsolatePID
@@ -877,6 +878,24 @@ func (a *SmartOpsAgent) SetConfirmationHandler(handler *AsyncConfirmationHandler
 
 	a.confirmationHandler = handler
 	confirmableExecutor := NewConfirmableToolExecutor(a.toolRegistry, handler)
+
+	// issue #2：把 fail-closed 沙箱闸门接进 bash 权限管线。必须在确认
+	// 询问之前拒绝（BehaviorDeny），否则「沙箱不可用 + 高危命令」会先
+	// 弹窗征得用户同意、再由执行层失败——既浪费一次交互，也把「策略
+	// 拒绝」误呈现为「命令失败」。接线放在 agent 侧而非某个 UI 前端，
+	// 这样 PTY shell / chat 等所有前端共用同一条闸门。
+	//
+	// 注意与 pty_shell 中 Step-5（sandbox auto-allow）的接线互不影响：
+	// 那里只在有真实 bwrap 后端时启用 auto-allow；这里的闸门在任何
+	// 后端状态下都必须在线，才能覆盖「后端缺失/中途失效」的拒绝路径。
+	if a.sandboxManager != nil {
+		mgr := a.sandboxManager
+		if policy := handler.GetPolicy(); policy != nil {
+			policy.SandboxGate = func(command string) tools.SandboxGateResult {
+				return tools.CheckSandboxGate(mgr, command)
+			}
+		}
+	}
 
 	// Mark all sub-agent tools as not requiring confirmation
 	// (their internal tool calls will still be checked)

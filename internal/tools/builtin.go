@@ -228,7 +228,34 @@ func commandExecHandler(ctx context.Context, params map[string]interface{}) (str
 	// (non-execute_command tools, audit log) still read it for attribution.
 	_ = UserApprovalFromContext(ctx)
 
-	// Sandbox gate (Phase 5 — readonly-only sandbox).
+	// Fail-closed sandbox availability gate (issue #2).
+	//
+	// 安全评审要求：沙箱不可用时不得无声降级为无沙箱执行。CheckSandboxGate
+	// 合成高危分类（特权提升/系统路径写/凭证读取/外联）与 mode 感知的
+	// sandbox.DecideSandbox 决策：
+	//
+	//   - Refuse=true → 这里是最后一道防线：即使权限管线已经放行、用户已经
+	//     批准，也不执行。错误包装 sandbox.ErrSandboxUnavailable 哨兵，
+	//     可与普通命令失败区分（验收：错误码可区分）。同时写 REFUSE 审计。
+	//   - DecisionSandbox → 有可用后端，命令按 Phase-5 模型决定是否包裹。
+	//   - DecisionDegrade / DecisionExempt → 无沙箱执行，但分别写入
+	//     DEGRADE / BYPASS 审计事件（验收：降级执行在审计日志中可检索）。
+	//
+	// 决策每次执行前实时计算（Manager.CanWrap 探测存活后端 +
+	// landlock/seccomp 兜底），会话中途后端失效（例如 bwrap 被卸载）
+	// 按同一策略处理。
+	sandboxMgr := sandbox.FromContext(ctx)
+	gate := CheckSandboxGate(sandboxMgr, p.Command)
+	if gate.Refuse {
+		if sandboxMgr != nil {
+			sandboxMgr.AuditLog().LogRefuse(p.Command, "fail closed: "+gate.Reason)
+		}
+		bashPermLog.Warn("sandbox gate refused execution: cmd_hash=%s cmd_preview=%q reason=%q",
+			hashCommand(p.Command), previewCommand(p.Command), gate.Reason)
+		return "", fmt.Errorf("%w: %s", sandbox.ErrSandboxUnavailable, sandboxUnavailableErrorDetail(gate))
+	}
+
+	// Sandbox wrap (Phase 5 — readonly-only sandbox).
 	//
 	// Background: Phase 1-4 wrapped *every* command in bwrap, which caused
 	// legitimate write commands (pip install, npm install, go build, ...) to
@@ -250,8 +277,7 @@ func commandExecHandler(ctx context.Context, params map[string]interface{}) (str
 	//   surface that the LLM can react to (e.g. switch to --user install).
 	// False-negative (readonly validator refuses a truly read-only command):
 	//   the command runs without sandbox. No harm done — it was read-only.
-	sandboxMgr := sandbox.FromContext(ctx)
-	if sandboxMgr != nil && sandboxMgr.Enabled() && !sandboxMgr.IsCommandExempt(p.Command) &&
+	if sandboxMgr != nil && gate.Kind == sandbox.DecisionSandbox &&
 		shouldWrapInSandbox(p.Command) {
 		// Sandbox path still uses context-based timeout for compatibility
 		execCtx, cancel := context.WithTimeout(ctx, time.Duration(timeout)*time.Second)
@@ -259,7 +285,24 @@ func commandExecHandler(ctx context.Context, params map[string]interface{}) (str
 		return execWithSandbox(execCtx, sandboxMgr, p.Command, workDir, timeout)
 	}
 
-	// Direct execution (write commands, or no sandbox available).
+	// Unsandboxed execution audit (issue #2): 降级与显式豁免都必须可检索。
+	switch gate.Kind {
+	case sandbox.DecisionDegrade:
+		// 本应受沙箱保护（或 allow_unsandboxed 放行的高危命令）却无保护执行。
+		if sandboxMgr != nil {
+			sandboxMgr.AuditLog().LogDegrade(p.Command, "unsandboxed execution: "+gate.DecisionReason)
+		}
+		bashPermLog.Warn("degraded execution WITHOUT sandbox: cmd_hash=%s cmd_preview=%q reason=%q",
+			hashCommand(p.Command), previewCommand(p.Command), gate.DecisionReason)
+	case sandbox.DecisionExempt:
+		// 用户配置声明无需沙箱的命令：每次执行记 BYPASS，保持审计连续性。
+		if sandboxMgr != nil {
+			sandboxMgr.AuditLog().LogBypass(p.Command, "exempt_commands: "+gate.DecisionReason)
+		}
+	}
+
+	// Direct execution (write commands, degraded low-risk commands, or
+	// sandbox disabled by config).
 	// Hardened with process-group isolation, output watchdog, env filtering.
 	return execDirect(ctx, p.Command, workDir, timeout)
 }

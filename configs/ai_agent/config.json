@@ -13,6 +13,14 @@
     }
   },
   "mcpServers": {},
+  "sandbox": {
+    "_comment": "沙箱配置：mode=auto(默认,沙箱不可用时高危命令拒绝/低危降级并记审计) | enabled(沙箱不可用时一律拒绝执行,fail closed) | disabled(显式关闭,所有命令无沙箱执行)。allow_unsandboxed 默认 false；置 true 时上述拒绝放宽为无保护降级执行，并在日志与审计(DEGRADE 事件)中显著标记。exempt_commands 中的命令按配置永远不经沙箱。audit_log_path 建议配置以留存 REFUSE/DEGRADE/BYPASS 审计记录。",
+    "mode": "auto",
+    "preferred_backend": "bwrap",
+    "allow_unsandboxed": false,
+    "exempt_commands": [],
+    "audit_log_path": "/tmp/ai-agent-sandbox-audit.log"
+  },
   "max_react_steps": 20,
   "enable_agent_logging": true,
   "agent_log_level": "info",

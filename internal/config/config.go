@@ -221,8 +221,23 @@ type SandboxConfig struct {
 	// This is the directory where the sandbox has read/write access.
 	WorkDir string `json:"work_dir,omitempty"`
 	// AuditLogPath is the path for the sandbox audit log file.
-	// When set, all sandbox events (exec, violation, bypass) are recorded to this file.
+	// When set, all sandbox events (exec, violation, bypass, refuse,
+	// degrade) are recorded to this file.
 	AuditLogPath string `json:"audit_log_path,omitempty"`
+	// AllowUnsandboxed is the explicit bypass switch for the fail-closed
+	// sandbox gate (issue #2). Default false (fail closed):
+	//
+	//   - mode "enabled": commands are refused when no sandbox backend is
+	//     available (e.g. bubblewrap missing, or removed mid-session).
+	//   - mode "auto" (default): high-risk commands (privilege escalation,
+	//     system-path writes, credential access, network egress) are
+	//     refused; low-risk commands degrade to unsandboxed execution with
+	//     an audit trail (type=DEGRADE).
+	//
+	// When true, refusals are relaxed into unsandboxed execution; each
+	// degraded execution is prominently logged and recorded to the audit
+	// log. 与 non_interactive.allow_unsandboxed（apply 层开关）相互独立。
+	AllowUnsandboxed bool `json:"allow_unsandboxed,omitempty"`
 }
 
 // AgentConfig holds the complete agent configuration

@@ -2,6 +2,14 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### 安全
+- **沙箱不可用时的拒绝策略改为 fail closed（issue #2）**：沙箱无可用后端（含会话中途失效，每次执行前实时探测）时，高危命令（特权提升 / 系统路径写 / 凭证读取 / 外联）100% 拒绝执行，错误以 `sandbox.ErrSandboxUnavailable` 哨兵 + `[SANDBOX_UNAVAILABLE]` 标记与普通命令失败区分；权限管线以 `sandbox_unavailable_deny` 路径拒绝，无需打扰用户
+- `sandbox.mode=enabled` 语义落地：无可用后端时拒绝一切非豁免命令（原先 auto/enabled 行为完全相同）
+- `mode=auto`（默认）低危命令允许降级为无沙箱执行，但必须显式记入审计：新增沙箱审计 `DEGRADE`（降级执行）、`REFUSE`（拒绝执行）事件，豁免命令每次执行记 `BYPASS`
+- 新增绕过开关 `sandbox.allow_unsandboxed`（默认 false）：置 true 时拒绝放宽为降级执行，init 与每次降级均显著告警并记审计；`sandbox.exempt_commands` 豁免命令不再与「能力不可用降级」混用（决策新增 `DecideSandbox` 五类判定 sandbox/exempt/degrade/refuse/disabled）
+
 ## [2.1.0] - 2026-12-08
 
 tuxbuddy 衍生版首个发布（原 OpenCloudOS ocai-agent 2.0.1 移植 + 多发行版适配）。

@@ -63,6 +63,25 @@ type Config struct {
 	// If empty, audit logging is disabled.
 	AuditLogPath string `json:"audit_log_path" yaml:"audit_log_path"`
 
+	// AllowUnsandboxed is the explicit bypass switch for the decision-layer
+	// fail-closed gate (issue #2). Default false:
+	//
+	//   - mode=enabled: commands are REFUSED when no sandbox backend is
+	//     available (or dies mid-session).
+	//   - mode=auto: high-risk commands (privilege escalation / system-path
+	//     writes / credential access / network egress, classified by the
+	//     caller) are REFUSED; low-risk commands degrade to unsandboxed
+	//     execution with an explicit audit trail.
+	//
+	// When true, every such refusal is relaxed into a degraded unsandboxed
+	// execution. The switch is bypass-by-config: init logs a prominent
+	// warning, and each degraded execution is recorded to the audit log
+	// (DEGRADE event) plus the application log.
+	//
+	// 独立于 NonInteractivePolicy.AllowUnsandboxed（后者只作用于 apply 层
+	// Landlock/seccomp 应用失败时的 execve 决策）。
+	AllowUnsandboxed bool `json:"allow_unsandboxed" yaml:"allow_unsandboxed"`
+
 	// Non-interactive mode
 	NonInteractive NonInteractivePolicy `json:"non_interactive" yaml:"non_interactive"`
 }
@@ -135,7 +154,7 @@ func NewManager(logger Logger, config *Config) (*Manager, error) {
 	}
 
 	// Check if sandbox is disabled
-	if config.Mode == "disabled" {
+	if config.Mode == ModeDisabled {
 		logger.Info("sandbox: disabled by configuration")
 		homeDir := os.Getenv("HOME")
 		workDir := config.WorkDir
@@ -217,6 +236,19 @@ func NewManager(logger Logger, config *Config) (*Manager, error) {
 			logger.Warn("sandbox: 当前没有任何安全隔离保护，命令将以完整权限执行")
 			logger.Warn("sandbox: 强烈建议安装 bubblewrap 来保护系统安全")
 			logInstallHint(logger)
+		}
+		// issue #2：告知当前 fail-closed 策略如何处置无后端的情况。
+		switch {
+		case config.Mode == ModeEnabled:
+			if config.AllowUnsandboxed {
+				logger.Warn("sandbox: mode=enabled 且 allow_unsandboxed=true —— 沙箱不可用时命令将【无保护降级执行】（fail-open，记审计）")
+			} else {
+				logger.Warn("sandbox: mode=enabled —— 沙箱不可用时将【拒绝执行】命令（fail closed）")
+			}
+		case config.AllowUnsandboxed:
+			logger.Warn("sandbox: allow_unsandboxed=true —— 高危命令在沙箱不可用时也将【无保护降级执行】（fail-open，记审计）")
+		default:
+			logger.Warn("sandbox: 沙箱不可用时高危命令将被【拒绝执行】（fail closed），低危命令降级执行并记审计")
 		}
 	} else {
 		logger.Info("sandbox: 安全隔离已启用 (后端: %s)", m.backend.Type())
@@ -333,6 +365,19 @@ func (m *Manager) IsBackendAvailable() bool {
 		return false
 	}
 	return m.backend.Available()
+}
+
+// CanWrap reports whether the manager can offer ANY isolation for a new
+// execution right now: either a live filesystem backend (bwrap) or the
+// Landlock/seccomp sandbox-apply path (Process.Start falls back to it when
+// no FS backend is selected; the apply child is itself fail-closed — issue
+// IK18MR — so a kernel without Landlock refuses rather than running bare).
+//
+// issue #2 的「沙箱能力不可用」判定基于本方法：每次执行前实时探测，
+// bwrap 会话中途失效但 seccomp 仍在时降级到 sandbox-apply 而不是裸跑；
+// 两者皆不可用（darwin 桩、极端裁剪内核）才进入 refuse/degrade 策略。
+func (m *Manager) CanWrap() bool {
+	return m.seccompOK || m.IsBackendAvailable()
 }
 
 // Backend returns the active SandboxBackend (may be nil).
@@ -571,7 +616,7 @@ func (m *Manager) ValidateWriteTarget(targetPath string) (bool, string) {
 
 // StatusString returns a human-readable status summary.
 func (m *Manager) StatusString() string {
-	if m.config.Mode == "disabled" {
+	if m.config.Mode == ModeDisabled {
 		return "sandbox: disabled"
 	}
 	backend := "none"
@@ -591,7 +636,7 @@ func (m *Manager) UserFriendlyStatus() (string, bool) {
 	if m == nil {
 		return "安全沙箱: 未初始化", true
 	}
-	if m.config.Mode == "disabled" {
+	if m.config.Mode == ModeDisabled {
 		return "安全沙箱: 已禁用 (配置关闭)", true
 	}
 	if m.backend != nil && m.backend.Available() {
@@ -603,7 +648,10 @@ func (m *Manager) UserFriendlyStatus() (string, bool) {
 	if m.seccompOK {
 		return "安全沙箱: 部分保护 (缺少 bubblewrap，文件系统未隔离)", true
 	}
-	return "安全沙箱: 未启用 (建议安装 bubblewrap)", true
+	if m.config.AllowUnsandboxed {
+		return "安全沙箱: 未启用 (allow_unsandboxed=true，命令将无保护执行；建议安装 bubblewrap)", true
+	}
+	return "安全沙箱: 未启用 (高危命令将被拒绝；建议安装 bubblewrap)", true
 }
 
 // logInstallHint logs installation suggestions when no backend is available.

@@ -60,6 +60,14 @@ const (
 	// to files the user likely didn't mean to hand to the agent. An
 	// explicit allow rule still wins (user opted in).
 	PathWorkspaceEscapeAsk BashDecisionPath = "path_workspace_escape_ask"
+	// PathSandboxUnavailableDeny — the fail-closed sandbox gate (issue #2):
+	// the sandbox is required but unavailable (no backend / died mid-session)
+	// and policy says refuse. Runs BEFORE the read-only fast path so
+	// credential-read style commands (which are read-only) are denied too.
+	// Denies even when a user allow rule matches — the escape hatches are
+	// the explicit sandbox.exempt_commands list and sandbox.allow_unsandboxed,
+	// both config-level and audited.
+	PathSandboxUnavailableDeny BashDecisionPath = "sandbox_unavailable_deny"
 )
 
 // BashPermissionChecker bundles the dependencies needed by CheckBashPermission
@@ -78,6 +86,12 @@ type BashPermissionChecker struct {
 	// with extra absolute-path prefixes that the agent may freely
 	// write to (e.g., "/tmp"). Matched by path-segment prefix.
 	AllowOutsideRoots []string
+	// SandboxGate, when non-nil, is the fail-closed sandbox gate (issue #2).
+	// When it returns Refuse=true the pipeline denies the command with
+	// PathSandboxUnavailableDeny — before the read-only fast path and before
+	// user rules, so no confirmation flow can waive the refusal. Nil (no
+	// sandbox manager wired) keeps the legacy behaviour.
+	SandboxGate func(command string) SandboxGateResult
 }
 
 // NewBashPermissionChecker constructs a checker.
@@ -199,6 +213,20 @@ func (c *BashPermissionChecker) checkInner(command string, useSandbox bool) Bash
 			Behavior: permissions.BehaviorAsk,
 			Reason:   reason,
 			Path:     PathDefaultAsk,
+		}
+	}
+
+	// Step 0.5 (issue #2): fail-closed sandbox gate. Must run BEFORE the
+	// read-only fast path: credential-read commands (cat ~/.ssh/id_rsa)
+	// are provably read-only and would otherwise sail through Step 1 and
+	// execute unsandboxed on hosts without a sandbox backend.
+	if c.SandboxGate != nil {
+		if gate := c.SandboxGate(command); gate.Refuse {
+			return BashDecision{
+				Behavior: permissions.BehaviorDeny,
+				Reason:   "sandbox unavailable (fail closed): " + gate.Reason,
+				Path:     PathSandboxUnavailableDeny,
+			}
 		}
 	}
 

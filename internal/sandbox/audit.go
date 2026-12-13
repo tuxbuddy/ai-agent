@@ -18,6 +18,12 @@ const (
 	AuditEventPolicy    AuditEventType = "POLICY"      // Policy selection/change
 	AuditEventInit      AuditEventType = "INIT"        // Sandbox initialization
 	AuditEventBypass    AuditEventType = "BYPASS"      // Sandbox bypassed
+	// AuditEventRefuse — 沙箱不可用，按 fail-closed 策略拒绝执行（issue #2）。
+	// 用于审计检索「因沙箱缺失被拒绝」的命令。
+	AuditEventRefuse AuditEventType = "REFUSE"
+	// AuditEventDegrade — 沙箱不可用，低危命令降级为无沙箱执行（issue #2）。
+	// 验收要求：降级执行必须可在审计日志中检索（type=DEGRADE）。
+	AuditEventDegrade AuditEventType = "DEGRADE"
 )
 
 // AuditEvent represents a single audit log entry.
@@ -119,6 +125,31 @@ func (al *AuditLogger) LogBypass(command, reason string) {
 		Command: command,
 		Result:  "bypassed",
 		Detail:  reason,
+	})
+}
+
+// LogRefuse records a fail-closed refusal: the sandbox was required but
+// unavailable, so the command was NOT executed (issue #2). Grep-friendly
+// via the REFUSE event type.
+func (al *AuditLogger) LogRefuse(command, detail string) {
+	al.Log(AuditEvent{
+		Type:    AuditEventRefuse,
+		Command: command,
+		Result:  "refused",
+		Detail:  detail,
+	})
+}
+
+// LogDegrade records a degraded execution: the command would normally be
+// sandboxed (or is high-risk but allow_unsandboxed=true), yet ran WITHOUT
+// sandbox protection because no backend was available (issue #2). Grep
+// for type=DEGRADE to audit every unsandboxed fallback.
+func (al *AuditLogger) LogDegrade(command, detail string) {
+	al.Log(AuditEvent{
+		Type:    AuditEventDegrade,
+		Command: command,
+		Result:  "unsandboxed_degrade",
+		Detail:  detail,
 	})
 }
 

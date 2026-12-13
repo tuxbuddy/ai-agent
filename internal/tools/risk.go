@@ -32,6 +32,12 @@ type ConfirmationPolicy struct {
 	// to avoid an import cycle.
 	SandboxDecider func(command string) bool
 
+	// SandboxGate, when non-nil, is the fail-closed sandbox gate (issue #2).
+	// Wired by the agent (SetConfirmationHandler) from the sandbox manager;
+	// DecideBash feeds it into the permission pipeline where a Refuse
+	// verdict becomes BehaviorDeny with PathSandboxUnavailableDeny.
+	SandboxGate func(command string) SandboxGateResult
+
 	// AlwaysAllowTools are tools that never require confirmation.
 	AlwaysAllowTools map[string]bool
 
@@ -148,6 +154,7 @@ func (p *ConfirmationPolicy) DecideBash(command string) BashDecision {
 	checker := NewBashPermissionChecker(p.RuleEngine, p.AutoAllowIfSandboxed)
 	checker.WorkspaceRoot = p.WorkspaceRoot
 	checker.AllowOutsideRoots = p.AllowOutsideRoots
+	checker.SandboxGate = p.SandboxGate
 	return checker.Check(command, useSandbox)
 }
 
