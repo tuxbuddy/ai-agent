@@ -1,6 +1,8 @@
 # AI Agent
 
 > A terminal-native AI agent for Linux distributions, built in Go.
+>
+> 产品定位：**AI 原生 Linux 终端助手**（TuxBuddy AI 产品线）。组织定位：AI-Native Linux System Observability & Diagnostics Ecosystem（[TuxBuddy#8](https://github.com/TuxBuddy/TuxBuddy/issues/8)）。
 
 `ai-agent` ships a terminal (TUI) that embeds an LLM-powered agent able to plan
 tasks, run shell commands inside a sandbox, manage long-running sessions, and
