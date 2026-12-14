@@ -37,8 +37,8 @@ github.com/muesli/termenv v0.16.0 h1:S5AlUN9dENB57rsbnkPyfdGuWIlkmzJjbFf0Tf5FWUc
 github.com/muesli/termenv v0.16.0/go.mod h1:ZRfOIKPFDYQoDFF4Olj7/QJbW60Ol/kL1pU3VfY/Cnk=
 github.com/oagentkit/agent v0.18.3 h1:Y88M2ipqrpTDfs6zSrYHvA6e5YOrIqovZ83W8LKDMas=
 github.com/oagentkit/agent v0.18.3/go.mod h1:aYNrNOL+FqCHbohn3sXsZCeBc4OxSGmfAHLppmT/f1M=
-github.com/oagentkit/guardx v0.33.1 h1:b0DFBN7dqXsVbl8/gBh+09JkAa2/Byq5eoS3q3HXarM=
-github.com/oagentkit/guardx v0.33.1/go.mod h1:cKsXoolG1GN33p5XN2Yhi+rrFZ6SwyxeHtjpHd07PgM=
+github.com/oagentkit/guardx v0.34.0 h1:Rb9PpGvgG9vuK2jqeJSYwOHO37x6s12iDRrVDPGt5qw=
+github.com/oagentkit/guardx v0.34.0/go.mod h1:uevgkv1mj7zcqOOxhQITG5j8oSFPAqHM+fXfEzKNDLQ=
 github.com/oagentkit/promptx v0.12.1 h1:7+ToMQnFNWea71/eSHM9zw+QJly0u8QpHf20QRRQi8U=
 github.com/oagentkit/promptx v0.12.1/go.mod h1:+sniD2wsfSCaCFj4GlERFkmz2iK/kTol4J0/UkNuLLk=
 github.com/oekit/concurrency v0.51.0 h1:vwUtCrobOE482iIRe7rJD8HfpHVAPNrQZREkUmvlfU0=

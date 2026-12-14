@@ -9,7 +9,7 @@ require (
 	github.com/mattn/go-runewidth v0.0.33
 	github.com/muesli/termenv v0.16.0
 	github.com/oagentkit/agent v0.18.3
-	github.com/oagentkit/guardx v0.33.1
+	github.com/oagentkit/guardx v0.34.0
 	github.com/oekit/concurrency v0.51.0
 	github.com/oekit/logx/sink v0.1.4
 	github.com/yi-nology/goagent-kernel v0.99.4
