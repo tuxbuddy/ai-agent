@@ -56,10 +56,10 @@ github.com/rogpeppe/go-internal v1.15.0 h1:D0RCU5rMAp+SpgkiNdrjfJ+LX4J1M32V2NeCY
 github.com/rogpeppe/go-internal v1.15.0/go.mod h1:DrUVZyrJU+txYW5/1kwtXQSMFio52ZOxX7yM1VHvnxs=
 github.com/xo/terminfo v1.3.1 h1:4ZwPCuu4PEFw0PkNp3Hv/x3gqvgLCzYhurszsj101cM=
 github.com/xo/terminfo v1.3.1/go.mod h1:lGzkSo8Fe7IRh/w+Gqz7n5mDog4FVXCj3gy/DYTBqio=
-github.com/yi-nology/goagent-kernel v0.99.4 h1:BYxPOLcKTirzGWXXAPMnr/6zazDoKZd4SUla7Vf0rbE=
-github.com/yi-nology/goagent-kernel v0.99.4/go.mod h1:mFh0Ly1YKukd5EL5XNmSNFbidgPV9Phsy82CdQyj8WM=
-github.com/yi-nology/goagent-runtime v0.21.1 h1:9f8KKA29iGcxcWdcy9SGkzCCh2MOhbxB7ZB6cD4hUQg=
-github.com/yi-nology/goagent-runtime v0.21.1/go.mod h1:tEWCYKQ4Fs0JoDNkds14pVHGTOaqKPjYiz3P2gVUAl8=
+github.com/yi-nology/goagent-kernel v0.101.0 h1:L9UYMqca0fQKw8EBnwFsrPmJ7w7CzHOwAYREnMeAC98=
+github.com/yi-nology/goagent-kernel v0.101.0/go.mod h1:e0fU8n7+zTtMITPhthlO4QSIKOc6CuxUfJMZnPQZ7mI=
+github.com/yi-nology/goagent-runtime v0.21.2 h1:o0Yj5MPPNfhr+aMa1KCU5UPZPNDgPHVdhI+4Um6mPtY=
+github.com/yi-nology/goagent-runtime v0.21.2/go.mod h1:E11yzUu8FfSSyTw1KknA1PV0TNdRB2KqkcIDUQVWmrs=
 golang.org/x/crypto v0.61.0 h1:+NM0C+V6ik1W6g+IfnOCluS/oMe9xRcsUPWL5QRmLqU=
 golang.org/x/crypto v0.61.0/go.mod h1:TGXmdml0XUWQoOrnHpTCpkjJrNiVRC+uPNmK7V7E5Zs=
 golang.org/x/sys v0.51.0 h1:GiQbI5SIsPK6ijvHbEJTccHfVpu1NeUOzk2I0ojkU/s=

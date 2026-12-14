@@ -12,8 +12,8 @@ require (
 	github.com/oagentkit/guardx v0.34.0
 	github.com/oekit/concurrency v0.51.0
 	github.com/oekit/logx/sink v0.1.4
-	github.com/yi-nology/goagent-kernel v0.99.4
-	github.com/yi-nology/goagent-runtime v0.21.1
+	github.com/yi-nology/goagent-kernel v0.101.0
+	github.com/yi-nology/goagent-runtime v0.21.2
 	golang.org/x/crypto v0.61.0
 	golang.org/x/sys v0.51.0
 	golang.org/x/term v0.49.0
