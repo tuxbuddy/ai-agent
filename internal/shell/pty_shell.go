@@ -776,7 +776,7 @@ func (s *PTYShell) initAgent(configPath string) {
 			fmt.Fprintf(os.Stderr, "%s[✓] %s%s\n", colorGreen, msg, colorReset)
 		}
 	} else {
-		fmt.Fprintf(os.Stderr, "%s[!] 安全沙箱: 未初始化，命令将以完整权限执行%s\n", colorYellow, colorReset)
+		fmt.Fprintf(os.Stderr, "%s[!] 安全沙箱: 未初始化，高危命令将被拒绝执行，低危只读命令将以无保护方式降级执行并记入审计%s\n", colorYellow, colorReset)
 	}
 
 	// 平台能力边界提示（issue #5）：沙箱相关能力缺失时显式告知用户
