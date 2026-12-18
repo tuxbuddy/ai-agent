@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"github.com/oekit/pkg/stringx"
 )
 
 // =============================================================================
@@ -179,13 +181,13 @@ const (
 // 256-color foreground colors (using 38;5;N format)
 const (
 	// Common colors for UI elements
-	ColorCyan       = "\x1b[38;5;39m"
-	ColorBlue       = "\x1b[38;5;75m"
-	ColorGreen      = "\x1b[38;5;120m"
-	ColorYellow     = "\x1b[38;5;226m"
-	ColorRed        = "\x1b[38;5;196m"
-	ColorGray       = "\x1b[38;5;246m"
-	ColorWhite      = "\x1b[38;5;252m"
+	ColorCyan        = "\x1b[38;5;39m"
+	ColorBlue        = "\x1b[38;5;75m"
+	ColorGreen       = "\x1b[38;5;120m"
+	ColorYellow      = "\x1b[38;5;226m"
+	ColorRed         = "\x1b[38;5;196m"
+	ColorGray        = "\x1b[38;5;246m"
+	ColorWhite       = "\x1b[38;5;252m"
 	ColorBrightWhite = "\x1b[38;5;255m"
 )
 
@@ -203,29 +205,29 @@ const FullScreenExitCleanup = CursorHome + ClearScrollback + ScrollRegionReset +
 
 // ByteSequences contains byte slice versions of common sequences for efficient comparison
 var ByteSequences = struct {
-	AltScreenEnable        []byte
-	AltScreenEnableOld     []byte
-	AltScreenEnableVariant []byte
-	AltScreenDisable       []byte
-	AltScreenDisableOld    []byte
+	AltScreenEnable         []byte
+	AltScreenEnableOld      []byte
+	AltScreenEnableVariant  []byte
+	AltScreenDisable        []byte
+	AltScreenDisableOld     []byte
 	AltScreenDisableVariant []byte
-	DECCKMEnable           []byte
-	DECCKMDisable          []byte
-	ClearScreenAndHome     []byte
-	ClearScreenAlt         []byte
-	CursorHide             []byte
+	DECCKMEnable            []byte
+	DECCKMDisable           []byte
+	ClearScreenAndHome      []byte
+	ClearScreenAlt          []byte
+	CursorHide              []byte
 }{
-	AltScreenEnable:        []byte(AltScreenEnable),
-	AltScreenEnableOld:     []byte(AltScreenEnableOld),
-	AltScreenEnableVariant: []byte(AltScreenEnableVariant),
-	AltScreenDisable:       []byte(AltScreenDisable),
-	AltScreenDisableOld:    []byte(AltScreenDisableOld),
+	AltScreenEnable:         []byte(AltScreenEnable),
+	AltScreenEnableOld:      []byte(AltScreenEnableOld),
+	AltScreenEnableVariant:  []byte(AltScreenEnableVariant),
+	AltScreenDisable:        []byte(AltScreenDisable),
+	AltScreenDisableOld:     []byte(AltScreenDisableOld),
 	AltScreenDisableVariant: []byte(AltScreenDisableVariant),
-	DECCKMEnable:           []byte(DECCKMEnable),
-	DECCKMDisable:          []byte(DECCKMDisable),
-	ClearScreenAndHome:     []byte(ClearScreenAndHome),
-	ClearScreenAlt:         []byte(ClearScreenAlt),
-	CursorHide:             []byte(CursorHide),
+	DECCKMEnable:            []byte(DECCKMEnable),
+	DECCKMDisable:           []byte(DECCKMDisable),
+	ClearScreenAndHome:      []byte(ClearScreenAndHome),
+	ClearScreenAlt:          []byte(ClearScreenAlt),
+	CursorHide:              []byte(CursorHide),
 }
 
 // =============================================================================
@@ -234,49 +236,49 @@ var ByteSequences = struct {
 
 // knownSequences maps common ANSI sequences to human-readable names
 var knownSequences = map[string]string{
-	"\x1b[?1049h":  "ALT_SCREEN_ENABLE",
-	"\x1b[?1049l":  "ALT_SCREEN_DISABLE",
-	"\x1b[?47h":    "ALT_SCREEN_ENABLE_OLD",
-	"\x1b[?47l":    "ALT_SCREEN_DISABLE_OLD",
-	"\x1b[?1047h":  "ALT_SCREEN_ENABLE_VARIANT",
-	"\x1b[?1047l":  "ALT_SCREEN_DISABLE_VARIANT",
-	"\x1b[?1h":     "DECCKM_ENABLE",
-	"\x1b[?1l":     "DECCKM_DISABLE",
-	"\x1b[2J":      "CLEAR_SCREEN",
-	"\x1b[3J":      "CLEAR_SCROLLBACK",
-	"\x1b[H":       "CURSOR_HOME",
-	"\x1b[K":       "CLEAR_LINE_TO_END",
-	"\x1b[J":       "CLEAR_TO_SCREEN_END",
-	"\x1b[?25l":    "CURSOR_HIDE",
-	"\x1b[?25h":    "CURSOR_SHOW",
-	"\x1b[r":       "SCROLL_REGION_RESET",
-	"\x1bc":        "RESET_TERMINAL",
-	"\x1b[0m":      "RESET_ATTRS",
-	"\x1b[1m":      "BOLD",
-	"\x1b[7m":      "REVERSE",
-	"\x1b[27m":     "REVERSE_OFF",
-	"\x1b[?7h":     "WRAP_ENABLE",
-	"\x1b[?7l":     "WRAP_DISABLE",
-	"\x1b[?12h":    "CURSOR_BLINK_ENABLE",
-	"\x1b[?12l":    "CURSOR_BLINK_DISABLE",
-	"\x1b[?1000h":  "MOUSE_X10_ENABLE",
-	"\x1b[?1000l":  "MOUSE_X10_DISABLE",
-	"\x1b[?1002h":  "MOUSE_BTN_EVENT_ENABLE",
-	"\x1b[?1002l":  "MOUSE_BTN_EVENT_DISABLE",
-	"\x1b[?1003h":  "MOUSE_ANY_EVENT_ENABLE",
-	"\x1b[?1003l":  "MOUSE_ANY_EVENT_DISABLE",
-	"\x1b[?1006h":  "MOUSE_SGR_ENABLE",
-	"\x1b[?1006l":  "MOUSE_SGR_DISABLE",
-	"\x1b[?2004h":  "BRACKETED_PASTE_ENABLE",
-	"\x1b[?2004l":  "BRACKETED_PASTE_DISABLE",
-	"\x1b7":        "CURSOR_SAVE",
-	"\x1b8":        "CURSOR_RESTORE",
-	"\x1b[s":       "CURSOR_SAVE_CSI",
-	"\x1b[u":       "CURSOR_RESTORE_CSI",
-	"\x1b(B":       "CHARSET_ASCII",
-	"\x1b(0":       "CHARSET_GRAPHICS",
-	"\x1b=":        "KEYPAD_APP_MODE",
-	"\x1b>":        "KEYPAD_NUMERIC_MODE",
+	"\x1b[?1049h": "ALT_SCREEN_ENABLE",
+	"\x1b[?1049l": "ALT_SCREEN_DISABLE",
+	"\x1b[?47h":   "ALT_SCREEN_ENABLE_OLD",
+	"\x1b[?47l":   "ALT_SCREEN_DISABLE_OLD",
+	"\x1b[?1047h": "ALT_SCREEN_ENABLE_VARIANT",
+	"\x1b[?1047l": "ALT_SCREEN_DISABLE_VARIANT",
+	"\x1b[?1h":    "DECCKM_ENABLE",
+	"\x1b[?1l":    "DECCKM_DISABLE",
+	"\x1b[2J":     "CLEAR_SCREEN",
+	"\x1b[3J":     "CLEAR_SCROLLBACK",
+	"\x1b[H":      "CURSOR_HOME",
+	"\x1b[K":      "CLEAR_LINE_TO_END",
+	"\x1b[J":      "CLEAR_TO_SCREEN_END",
+	"\x1b[?25l":   "CURSOR_HIDE",
+	"\x1b[?25h":   "CURSOR_SHOW",
+	"\x1b[r":      "SCROLL_REGION_RESET",
+	"\x1bc":       "RESET_TERMINAL",
+	"\x1b[0m":     "RESET_ATTRS",
+	"\x1b[1m":     "BOLD",
+	"\x1b[7m":     "REVERSE",
+	"\x1b[27m":    "REVERSE_OFF",
+	"\x1b[?7h":    "WRAP_ENABLE",
+	"\x1b[?7l":    "WRAP_DISABLE",
+	"\x1b[?12h":   "CURSOR_BLINK_ENABLE",
+	"\x1b[?12l":   "CURSOR_BLINK_DISABLE",
+	"\x1b[?1000h": "MOUSE_X10_ENABLE",
+	"\x1b[?1000l": "MOUSE_X10_DISABLE",
+	"\x1b[?1002h": "MOUSE_BTN_EVENT_ENABLE",
+	"\x1b[?1002l": "MOUSE_BTN_EVENT_DISABLE",
+	"\x1b[?1003h": "MOUSE_ANY_EVENT_ENABLE",
+	"\x1b[?1003l": "MOUSE_ANY_EVENT_DISABLE",
+	"\x1b[?1006h": "MOUSE_SGR_ENABLE",
+	"\x1b[?1006l": "MOUSE_SGR_DISABLE",
+	"\x1b[?2004h": "BRACKETED_PASTE_ENABLE",
+	"\x1b[?2004l": "BRACKETED_PASTE_DISABLE",
+	"\x1b7":       "CURSOR_SAVE",
+	"\x1b8":       "CURSOR_RESTORE",
+	"\x1b[s":      "CURSOR_SAVE_CSI",
+	"\x1b[u":      "CURSOR_RESTORE_CSI",
+	"\x1b(B":      "CHARSET_ASCII",
+	"\x1b(0":      "CHARSET_GRAPHICS",
+	"\x1b=":       "KEYPAD_APP_MODE",
+	"\x1b>":       "KEYPAD_NUMERIC_MODE",
 }
 
 // csiPattern matches CSI sequences: ESC [ params letter
@@ -634,7 +636,7 @@ func FormatOutput(output string) string {
 func FormatOutputCompact(output string) string {
 	var result strings.Builder
 	var textBuf strings.Builder
-	
+
 	flushText := func() {
 		if textBuf.Len() > 0 {
 			text := textBuf.String()
@@ -751,8 +753,8 @@ func atoi(s string) int {
 }
 
 func truncate(s string, maxLen int) string {
-	if len(s) <= maxLen {
-		return s
+	if out, truncated := stringx.TruncBytes(s, maxLen); truncated {
+		return out + "..."
 	}
-	return s[:maxLen] + "..."
+	return s
 }

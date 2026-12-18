@@ -3,6 +3,9 @@ package permissions
 import (
 	"path/filepath"
 	"strings"
+
+	"github.com/oagentkit/textx/textutil"
+	"github.com/oekit/pkg/pathx"
 )
 
 // PermissionBehavior defines what action to take for a matched rule.
@@ -200,74 +203,11 @@ func containsUnescapedWildcard(s string) bool {
 // matchWildcard performs simple glob-style wildcard matching.
 // Supports * (match any sequence of chars) and ? (match single char).
 func matchWildcard(pattern, str string) bool {
-	// Use filepath.Match for simple patterns
-	matched, err := filepath.Match(pattern, str)
-	if err == nil && matched {
-		return true
-	}
-
-	// Fallback: manual DP-based matching for complex patterns
-	return dpWildcardMatch(pattern, str)
-}
-
-// dpWildcardMatch implements wildcard matching using dynamic programming.
-func dpWildcardMatch(pattern, str string) bool {
-	m, n := len(pattern), len(str)
-	// dp[i][j] = pattern[:i] matches str[:j]
-	dp := make([][]bool, m+1)
-	for i := range dp {
-		dp[i] = make([]bool, n+1)
-	}
-	dp[0][0] = true
-
-	// Initialize: pattern like "***" matches empty string
-	for i := 1; i <= m; i++ {
-		if pattern[i-1] == '*' {
-			dp[i][0] = dp[i-1][0]
-		}
-	}
-
-	for i := 1; i <= m; i++ {
-		for j := 1; j <= n; j++ {
-			if pattern[i-1] == '*' {
-				dp[i][j] = dp[i-1][j] || dp[i][j-1]
-			} else if pattern[i-1] == '?' || pattern[i-1] == str[j-1] {
-				dp[i][j] = dp[i-1][j-1]
-			}
-		}
-	}
-	return dp[m][n]
+	// pathx.MatchGlob：* 跨任意字符序列、? 按 rune 匹配（规则内核单源）。
+	return pathx.MatchGlob(pattern, str)
 }
 
 // matchDoubleStarGlob matches paths against patterns with ** (recursive glob).
 func matchDoubleStarGlob(pattern, path string) bool {
-	// Split pattern by **
-	parts := strings.Split(pattern, "**")
-	if len(parts) != 2 {
-		// Only support single ** for now
-		return false
-	}
-
-	prefix := parts[0]
-	suffix := parts[1]
-
-	// Check prefix
-	if prefix != "" && !strings.HasPrefix(path, prefix) {
-		return false
-	}
-
-	// Check suffix
-	if suffix != "" {
-		remaining := strings.TrimPrefix(path, prefix)
-		if suffix[0] == '/' {
-			suffix = suffix[1:]
-		}
-		// The remaining path should end with or match the suffix
-		if !strings.HasSuffix(remaining, suffix) {
-			matched, _ := filepath.Match(suffix, filepath.Base(remaining))
-			return matched
-		}
-	}
-
-	return true
+	return textutil.GlobMatch(filepath.ToSlash(pattern), filepath.ToSlash(path))
 }

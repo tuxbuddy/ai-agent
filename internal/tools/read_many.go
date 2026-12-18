@@ -8,6 +8,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/oagentkit/textx/textutil"
+	"github.com/oekit/pkg/slicex"
 )
 
 const (
@@ -273,30 +276,7 @@ func findFilesForPattern(pattern string, recursive bool) ([]string, error) {
 
 // matchGlobPattern matches a path against a glob pattern with ** support
 func matchGlobPattern(path, pattern string) (bool, error) {
-	// Simple implementation - can be improved
-	if strings.Contains(pattern, "**") {
-		parts := strings.Split(pattern, "**")
-		if len(parts) == 2 {
-			prefix := strings.TrimSuffix(parts[0], "/")
-			suffix := strings.TrimPrefix(parts[1], "/")
-
-			if prefix != "" && !strings.HasPrefix(path, prefix) {
-				return false, nil
-			}
-
-			if suffix != "" {
-				matched, err := filepath.Match(suffix, filepath.Base(path))
-				if err != nil {
-					return false, err
-				}
-				return matched, nil
-			}
-
-			return true, nil
-		}
-	}
-
-	return filepath.Match(pattern, filepath.Base(path))
+	return textutil.GlobMatch(filepath.ToSlash(pattern), filepath.ToSlash(path)), nil
 }
 
 // getDefaultExcludes returns default exclusion patterns
@@ -363,23 +343,5 @@ func isTextFile(content []byte) bool {
 
 // uniqueStrings removes duplicates from a string slice
 func uniqueStrings(slice []string) []string {
-	seen := make(map[string]bool)
-	result := []string{}
-
-	for _, item := range slice {
-		if !seen[item] {
-			seen[item] = true
-			result = append(result, item)
-		}
-	}
-
-	return result
-}
-
-// min returns the minimum of two integers
-func min(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
+	return slicex.Unique(slice)
 }

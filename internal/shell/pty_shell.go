@@ -12,6 +12,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/oekit/pkg/stringx"
+
 	"github.com/tuxbuddy/ai-agent/internal/agent"
 	"github.com/tuxbuddy/ai-agent/internal/config"
 	"github.com/tuxbuddy/ai-agent/internal/llm"
@@ -986,9 +988,10 @@ func truncateReason(s string, max int) string {
 	for strings.Contains(s, "  ") {
 		s = strings.ReplaceAll(s, "  ", " ")
 	}
-	if max > 3 && len([]rune(s)) > max {
-		runes := []rune(s)
-		return string(runes[:max-3]) + "..."
+	if max > 3 {
+		if out, truncated := stringx.TruncRunes(s, max-3); truncated {
+			return out + "..."
+		}
 	}
 	return s
 }
