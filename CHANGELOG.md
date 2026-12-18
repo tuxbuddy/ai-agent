@@ -2,7 +2,18 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+## [2.2.0] - 2026-12-18
+
+### 新增
+- 显式 Local / Managed / Hybrid 运行模式与远端会话、主机资产接入（#3）
+- 多主机诊断工具接线：`host_diag` / `host_exec`、统一目标校验与 ACP/A2A 评估记录（#4）
+- macOS 平台能力探测与 CI 矩阵（#5）
+- 模型接缝与回合循环收敛到 goagent-runtime（#1）
+- system-monitor MCP（stdio mcpServers）接入说明
+
+### 重构与依赖
+- 手写基础逻辑改用 oekit/oagentkit 原语：SSRF guard 委托 `pkg/urlguard`，ID/哈希/截断改用 `authx/uidgen`、`pkg/encoding`、`pkg/stringx`，SSE 重连/接收退避/查询退避改用 `concurrency/retry`，SSH 批量并发改用 `concurrency/fanout`，shell 引用/glob/JSON 提取改用 `pkg/shellx`、`textx/textutil`、`pkg/jsonrepair`
+- 依赖地板追到矩阵钉版（`oekit/pkg` v0.83.0，goagent-kernel v0.101.0 / goagent-runtime v0.21.2）
 
 ### 安全
 - **沙箱不可用时的拒绝策略改为 fail closed（issue #2）**：沙箱无可用后端（含会话中途失效，每次执行前实时探测）时，高危命令（特权提升 / 系统路径写 / 凭证读取 / 外联）100% 拒绝执行，错误以 `sandbox.ErrSandboxUnavailable` 哨兵 + `[SANDBOX_UNAVAILABLE]` 标记与普通命令失败区分；权限管线以 `sandbox_unavailable_deny` 路径拒绝，无需打扰用户
