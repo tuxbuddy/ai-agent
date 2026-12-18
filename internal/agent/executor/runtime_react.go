@@ -50,8 +50,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/oagentkit/agent/roundguard"
+	"github.com/oekit/authx/uidgen"
 	kernelcheckpoint "github.com/yi-nology/goagent-kernel/checkpoint"
 	"github.com/yi-nology/goagent-kernel/contract"
 	"github.com/yi-nology/goagent-runtime/agentloop"
@@ -127,7 +127,7 @@ func (e *RuntimeReActExecutor) currentSystemPrompt() string {
 func (e *RuntimeReActExecutor) rebuildLoopLocked(fresh bool) {
 	if fresh || e.store == nil {
 		e.store = storage.NewMem()
-		e.sessionID = uuid.NewString()
+		e.sessionID = uidgen.UUIDWithHyphen()
 	}
 
 	names := make([]string, 0, 16)
@@ -222,7 +222,7 @@ func (e *RuntimeReActExecutor) execTool(ctx context.Context, name string, args [
 			parameters = map[string]interface{}{"_raw": string(args)}
 		}
 	}
-	call := tools.ToolCall{ID: uuid.NewString(), Name: name, Parameters: parameters}
+	call := tools.ToolCall{ID: uidgen.UUIDWithHyphen(), Name: name, Parameters: parameters}
 
 	if cb != nil && e.cfg.ToolStreamExecutor != nil {
 		out, err := e.cfg.ToolStreamExecutor(ctx, call, stepNum, cb)

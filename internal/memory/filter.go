@@ -3,6 +3,8 @@ package memory
 import (
 	"regexp"
 	"strings"
+
+	"github.com/oekit/pkg/stringx"
 )
 
 // PatternRule defines a sensitive pattern rule.
@@ -311,11 +313,11 @@ func ContainsToken(content string) bool {
 
 // SanitizeForLogging sanitizes content for safe logging.
 func SanitizeForLogging(content string) string {
-	// Truncate long content
-	if len(content) > 500 {
-		content = content[:500] + "..."
+	// Truncate long content (UTF-8 安全截断)
+	if out, truncated := stringx.TruncBytes(content, 500); truncated {
+		content = out + "..."
 	}
-	
+
 	// Remove potential secrets
 	filter := NewSensitiveFilter()
 	return filter.Sanitize(content)
@@ -325,13 +327,13 @@ func SanitizeForLogging(content string) string {
 func ValidateMemoryContent(content string) error {
 	filter := NewSensitiveFilter()
 	matches := filter.Check(content)
-	
+
 	if len(matches) > 0 {
 		return &SensitiveContentError{
 			Matches: matches,
 		}
 	}
-	
+
 	return nil
 }
 

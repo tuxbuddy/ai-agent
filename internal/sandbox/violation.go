@@ -6,6 +6,8 @@ import (
 	"os/exec"
 	"strings"
 	"syscall"
+
+	"github.com/oekit/pkg/stringx"
 )
 
 // ViolationType classifies sandbox violation events.
@@ -232,8 +234,8 @@ func extractViolationDetail(output string) string {
 			return line
 		}
 	}
-	if len(output) > 200 {
-		return output[:200] + "..."
+	if out, truncated := stringx.TruncBytes(output, 200); truncated {
+		return out + "..."
 	}
 	return output
 }

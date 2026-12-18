@@ -5,13 +5,15 @@ go 1.27.5
 require (
 	github.com/charmbracelet/lipgloss v1.1.1
 	github.com/creack/pty v1.1.24
-	github.com/google/uuid v1.6.0
 	github.com/mattn/go-runewidth v0.0.33
 	github.com/muesli/termenv v0.16.0
 	github.com/oagentkit/agent v0.18.3
 	github.com/oagentkit/guardx v0.34.0
+	github.com/oagentkit/textx v0.16.0
+	github.com/oekit/authx v0.19.1
 	github.com/oekit/concurrency v0.51.0
 	github.com/oekit/logx/sink v0.1.4
+	github.com/oekit/pkg v0.83.0
 	github.com/yi-nology/goagent-kernel v0.101.0
 	github.com/yi-nology/goagent-runtime v0.21.2
 	golang.org/x/crypto v0.61.0
@@ -33,7 +35,6 @@ require (
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/oagentkit/promptx v0.12.1 // indirect
 	github.com/oekit/logx v0.15.1 // indirect
-	github.com/oekit/pkg v0.82.0 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
 	github.com/xo/terminfo v1.3.1 // indirect
 	gopkg.in/check.v1 v1.0.0-20201130134442-10cb98267c6c // indirect

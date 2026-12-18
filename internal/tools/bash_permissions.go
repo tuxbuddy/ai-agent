@@ -17,9 +17,7 @@ package tools
 // path under a feature flag until we trust it.
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
-
+	"github.com/oekit/pkg/encoding"
 	"github.com/tuxbuddy/ai-agent/internal/permissions"
 	"github.com/tuxbuddy/ai-agent/pkg/logger"
 )
@@ -132,8 +130,7 @@ func (c *BashPermissionChecker) Check(command string, useSandbox bool) BashDecis
 // hashCommand returns a short stable fingerprint for audit correlation
 // without leaking the full command to logs.
 func hashCommand(cmd string) string {
-	sum := sha256.Sum256([]byte(cmd))
-	return hex.EncodeToString(sum[:6])
+	return encoding.Sha256Hex([]byte(cmd))[:12]
 }
 
 // previewCommand returns a single-line preview of the command, at most 64

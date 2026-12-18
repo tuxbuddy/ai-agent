@@ -15,6 +15,7 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/oekit/concurrency/async"
+	"github.com/oekit/pkg/stringx"
 )
 
 // --- AI interaction methods on PTYShell ---
@@ -170,8 +171,8 @@ func (s *PTYShell) handleAIQuery(query string) {
 		case agent.StreamEventObservation:
 			finishStreaming()
 			content := event.Content
-			if len(content) > 500 {
-				content = content[:500] + "...(truncated)"
+			if out, truncated := stringx.TruncBytes(content, 500); truncated {
+				content = out + "...(truncated)"
 			}
 			// Detect user rejection / confirmation failure so we render [x] not [v]
 			isSuccess := !strings.HasPrefix(content, "[USER REJECTION") &&

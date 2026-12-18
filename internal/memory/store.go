@@ -1,8 +1,6 @@
 package memory
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -12,17 +10,17 @@ import (
 	"sync"
 	"time"
 
-	"github.com/google/uuid"
-
+	"github.com/oekit/authx/uidgen"
+	"github.com/oekit/pkg/encoding"
 	"github.com/tuxbuddy/ai-agent/internal/platform"
 	"github.com/tuxbuddy/ai-agent/pkg/logger"
 )
 
 const (
-	storeVersion     = "1.0"
-	defaultFileName  = "memory.json"
-	filePermission   = 0600
-	dirPermission    = 0755
+	storeVersion    = "1.0"
+	defaultFileName = "memory.json"
+	filePermission  = 0600
+	dirPermission   = 0755
 )
 
 // Module logger
@@ -100,8 +98,7 @@ func getMachineID() string {
 	// Fallback: generate from hostname + home directory
 	hostname, _ := os.Hostname()
 	home, _ := os.UserHomeDir()
-	hash := sha256.Sum256([]byte(hostname + home))
-	return hex.EncodeToString(hash[:8])
+	return encoding.Sha256Hex([]byte(hostname + home))[:16]
 }
 
 // Load loads the memory store from disk.
@@ -242,7 +239,7 @@ func (m *Manager) Add(entry Entry) error {
 
 // generateID generates a unique memory ID.
 func generateID() string {
-	return "mem_" + uuid.New().String()[:8]
+	return "mem_" + uidgen.UUID()[:8]
 }
 
 // isDuplicate checks if two entries are duplicates.
@@ -251,11 +248,11 @@ func (m *Manager) isDuplicate(a, b *Entry) bool {
 	if a.Category != b.Category {
 		return false
 	}
-	
+
 	// Normalize titles for comparison
 	titleA := strings.ToLower(strings.TrimSpace(a.Title))
 	titleB := strings.ToLower(strings.TrimSpace(b.Title))
-	
+
 	return titleA == titleB
 }
 
@@ -291,7 +288,7 @@ func (m *Manager) mergeEntries(existing, new *Entry) Entry {
 	} else if new.Importance != "" {
 		merged.Importance = new.Importance
 	}
-	
+
 	// Merge tags
 	tagSet := make(map[string]bool)
 	for _, t := range existing.Tags {
@@ -305,7 +302,7 @@ func (m *Manager) mergeEntries(existing, new *Entry) Entry {
 		merged.Tags = append(merged.Tags, t)
 	}
 	sort.Strings(merged.Tags)
-	
+
 	return merged
 }
 
@@ -337,10 +334,10 @@ func (m *Manager) evictOldest() {
 		if daysSinceAccess > 365 {
 			daysSinceAccess = 365
 		}
-		
+
 		// Recency factor: 1.0 for today, approaches 0 for old entries
 		recencyFactor := 1.0 - (daysSinceAccess / 365.0)
-		
+
 		candidates = append(candidates, scored{
 			index: i,
 			score: float64(mem.AccessCount+1) * recencyFactor,
@@ -479,7 +476,7 @@ func (m *Manager) Search(query string) []Entry {
 			result = append(result, mem)
 			continue
 		}
-		
+
 		for _, tag := range mem.Tags {
 			if strings.Contains(strings.ToLower(tag), query) {
 				result = append(result, mem)
@@ -590,7 +587,7 @@ func (m *Manager) GetRelevant(context string, categories []Category, limit int) 
 	result := make([]Entry, 0, limit)
 	for i := 0; i < len(candidates) && i < limit; i++ {
 		result = append(result, candidates[i].entry)
-		
+
 		// Update access stats in store
 		for j := range m.store.Memories {
 			if m.store.Memories[j].ID == candidates[i].entry.ID {

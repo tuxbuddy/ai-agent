@@ -6,9 +6,9 @@ import (
 	"encoding/binary"
 	"fmt"
 	"strings"
-	"sync"
 	"time"
 
+	"github.com/oekit/concurrency/fanout"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -70,20 +70,9 @@ func (p *Pool) RunDiagnosticBatch(ctx context.Context, targets []SshTarget, comm
 	}
 
 	start := time.Now()
-	results := make([]ExecResult, len(targets))
-
-	sem := make(chan struct{}, concurrency)
-	var wg sync.WaitGroup
-	for i, t := range targets {
-		wg.Add(1)
-		sem <- struct{}{}
-		go func(idx int, target SshTarget) {
-			defer wg.Done()
-			defer func() { <-sem }()
-			results[idx] = p.execOnTarget(ctx, target, commands)
-		}(i, t)
-	}
-	wg.Wait()
+	results, _ := fanout.Map(ctx, targets, concurrency, func(_ context.Context, target SshTarget) (ExecResult, error) {
+		return p.execOnTarget(ctx, target, commands), nil
+	})
 
 	summary := &BatchSummary{
 		TotalTargets: len(targets),

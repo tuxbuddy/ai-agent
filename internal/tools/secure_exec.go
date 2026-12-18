@@ -1,6 +1,8 @@
 package tools
 
 import (
+	"github.com/oekit/pkg/shellx"
+
 	"fmt"
 	"os"
 	"path/filepath"
@@ -146,9 +148,7 @@ func DisableExtglob(shellType string) string {
 // ShellQuote safely quotes a string for use in shell commands.
 // It wraps the string in single quotes and escapes any embedded single quotes.
 func ShellQuote(s string) string {
-	// Replace each ' with '\'' (end quote, escaped quote, start quote)
-	escaped := strings.ReplaceAll(s, "'", "'\\''")
-	return "'" + escaped + "'"
+	return shellx.Quote(s)
 }
 
 // OpenOutputFileSecure opens a file for output with O_NOFOLLOW to prevent

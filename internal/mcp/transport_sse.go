@@ -11,6 +11,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/oekit/concurrency/retry"
+
 	"github.com/tuxbuddy/ai-agent/internal/config"
 )
 
@@ -217,8 +219,12 @@ func (t *SSETransport) Reconnect(ctx context.Context) error {
 		interval = 30 * time.Second
 	}
 
-	backoff := time.Second
-	for {
+	return retry.Do(ctx, retry.Config{
+		Attempts:    retry.UnboundedAttempts,
+		Delay:       time.Second,
+		MaxDelay:    interval,
+		Exponential: true,
+	}, func(attempt int) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -230,17 +236,9 @@ func (t *SSETransport) Reconnect(ctx context.Context) error {
 			t.startHeartbeat(hb)
 			return nil
 		}
-		log.Warn("SSE reconnect to %s failed: %v; retrying in %s", t.config.URL, err, backoff)
-		select {
-		case <-time.After(backoff):
-		case <-ctx.Done():
-			return ctx.Err()
-		}
-		backoff *= 2
-		if backoff > interval {
-			backoff = interval
-		}
-	}
+		log.Warn("SSE reconnect to %s failed (attempt %d): %v", t.config.URL, attempt, err)
+		return err
+	})
 }
 
 // startHeartbeat launches a keep-alive watcher goroutine. Every

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/oagentkit/guardx/logredact"
+	"github.com/oekit/pkg/stringx"
 )
 
 // PermissionAuditRecord is the on-disk shape of one decision line.
@@ -236,9 +237,8 @@ func expandAuditPath(p string) (string, error) {
 
 // truncateForLog keeps the package log lean on audit errors.
 func truncateForLog(s string) string {
-	const max = 200
-	if len(s) <= max {
-		return s
+	if out, truncated := stringx.TruncBytes(s, 200); truncated {
+		return out + "…"
 	}
-	return s[:max] + "…"
+	return s
 }

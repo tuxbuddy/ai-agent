@@ -6,6 +6,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/oekit/pkg/stringx"
 )
 
 // AuditEventType defines the type of sandbox audit event.
@@ -183,8 +185,8 @@ func (al *AuditLogger) formatEvent(e AuditEvent) string {
 	ts := e.Timestamp.Format("2006-01-02 15:04:05.000")
 	// Sanitize command (truncate very long commands, replace newlines)
 	cmd := strings.ReplaceAll(e.Command, "\n", "\\n")
-	if len(cmd) > 500 {
-		cmd = cmd[:497] + "..."
+	if out, truncated := stringx.TruncBytes(cmd, 497); truncated {
+		cmd = out + "..."
 	}
 	detail := strings.ReplaceAll(e.Detail, "\n", "\\n")
 

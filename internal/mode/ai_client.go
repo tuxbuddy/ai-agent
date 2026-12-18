@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/oekit/concurrency/retry"
+
 	"github.com/tuxbuddy/ai-agent/internal/net/ssrfguard"
 )
 
@@ -250,18 +252,8 @@ func (c *AIServiceClient) ChatStream(ctx context.Context, req ChatRequest, onEve
 
 // sleepBackoff 按尝试次数指数退避；ctx 取消时返回 false。
 func (c *AIServiceClient) sleepBackoff(ctx context.Context, attempt int) bool {
-	d := c.backoff << (attempt - 1)
-	if d > 8*time.Second {
-		d = 8 * time.Second
-	}
-	timer := time.NewTimer(d)
-	defer timer.Stop()
-	select {
-	case <-ctx.Done():
-		return false
-	case <-timer.C:
-		return true
-	}
+	d := retry.SaturatedBackoff(c.backoff, 8*time.Second, attempt)
+	return retry.Wait(ctx, d) == nil
 }
 
 // parseSSE 按 text/event-stream 规范解析事件流。

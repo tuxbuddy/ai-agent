@@ -3,11 +3,9 @@
 // Implements standard SSRF guard semantics (block private/loopback/link-local
 // ranges and cloud metadata endpoints) for outbound HTTP.
 //
-// Usage:
-//
-//	cfg := ssrfguard.DefaultConfig()   // loopback on, private/link-local off
-//	transport := ssrfguard.HTTPTransport(cfg)
-//	client := &http.Client{Transport: transport, Timeout: 30 * time.Second}
+// 规则内核委托 oekit/pkg/urlguard（URL 字面量 + 拨号层双关，含 DNS
+// rebinding/TOCTOU 端点复核）；本包只保留产品配置形态 Config、主机白名单
+// 豁免与既有哨兵 ErrBlockedByGuard 的错误映射。
 //
 // The guard operates at two layers:
 //  1. CheckURL — a cheap pre-flight check that rejects bad schemes and
@@ -27,6 +25,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/oekit/pkg/urlguard"
 )
 
 // Config controls which address classes the guard allows.
@@ -64,7 +64,7 @@ type Config struct {
 	AllowLinkLocal bool
 
 	// ExtraAllowHosts is a whitelist of host names (case-insensitive,
-	// exact match) that bypass the DNS-layer checks. Intended for
+	// exact match) that bypass the guard entirely. Intended for
 	// enterprise proxies on a private network that the operator has
 	// explicitly decided to trust.
 	ExtraAllowHosts []string
@@ -85,6 +85,55 @@ func DefaultConfig() Config {
 // SSRF policy. Callers may use errors.Is to distinguish from transient
 // network failures.
 var ErrBlockedByGuard = errors.New("ssrfguard: blocked by SSRF policy")
+
+// buildGuard 将 Config 映射为 urlguard.Guard：地址类别豁免全部折算为
+// 允许网段 / 域名（WithAllowCIDRs / WithAllowDomains），保留 CGNAT 与
+// RFC1918 分开授权的语义。
+func (cfg Config) buildGuard() (*urlguard.Guard, error) {
+	var opts []urlguard.GuardOption
+	var cidrs []string
+	if cfg.AllowLoopback {
+		cidrs = append(cidrs, "127.0.0.0/8", "::1/128")
+		opts = append(opts, urlguard.WithAllowDomains("localhost"))
+	}
+	if cfg.AllowPrivate {
+		opts = append(opts, urlguard.WithAllowPrivate())
+	}
+	if cfg.AllowCGNAT {
+		cidrs = append(cidrs, "100.64.0.0/10")
+	}
+	if cfg.AllowLinkLocal {
+		cidrs = append(cidrs, "169.254.0.0/16", "fe80::/10")
+	}
+	if len(cidrs) > 0 {
+		opts = append(opts, urlguard.WithAllowCIDRs(cidrs...))
+	}
+	return urlguard.New(opts...)
+}
+
+// wrapBlocked 统一把 urlguard 拒绝错误映射到本包哨兵（双 %w 保留原链）。
+func wrapBlocked(err error) error {
+	if err == nil {
+		return nil
+	}
+	if errors.Is(err, ErrBlockedByGuard) {
+		return err
+	}
+	return fmt.Errorf("%w: %w", ErrBlockedByGuard, err)
+}
+
+func isHostInAllowList(host string, list []string) bool {
+	if len(list) == 0 {
+		return false
+	}
+	h := strings.ToLower(strings.TrimSpace(host))
+	for _, entry := range list {
+		if strings.EqualFold(strings.TrimSpace(entry), h) {
+			return true
+		}
+	}
+	return false
+}
 
 // CheckURL performs a pre-flight check on the given URL string. It
 // rejects:
@@ -110,20 +159,15 @@ func CheckURL(raw string, cfg Config) error {
 	if host == "" {
 		return fmt.Errorf("%w: empty host", ErrBlockedByGuard)
 	}
-
 	// Explicit host whitelist wins over everything else.
 	if isHostInAllowList(host, cfg.ExtraAllowHosts) {
 		return nil
 	}
-
-	// If the host is a literal IP address, check it now. Otherwise defer
-	// to the DNS-aware Dialer.
-	if ip := parseHostIP(host); ip != nil {
-		if err := checkIP(ip, cfg); err != nil {
-			return err
-		}
+	guard, err := cfg.buildGuard()
+	if err != nil {
+		return wrapBlocked(err)
 	}
-	return nil
+	return wrapBlocked(guard.CheckURL(raw))
 }
 
 // Dialer returns a DialContext function suitable for http.Transport.
@@ -135,45 +179,31 @@ func Dialer(cfg Config) func(ctx context.Context, network, addr string) (net.Con
 		Timeout:   30 * time.Second,
 		KeepAlive: 30 * time.Second,
 	}
+	if !cfg.Enabled {
+		return base.DialContext
+	}
+	guard, gerr := cfg.buildGuard()
+	var guarded urlguard.DialFunc
+	if gerr == nil {
+		guarded = guard.DialFunc(base.DialContext)
+	}
 	return func(ctx context.Context, network, addr string) (net.Conn, error) {
-		if !cfg.Enabled {
-			return base.DialContext(ctx, network, addr)
+		if gerr != nil {
+			return nil, wrapBlocked(gerr)
 		}
-
-		host, port, err := net.SplitHostPort(addr)
+		host, _, err := net.SplitHostPort(addr)
 		if err != nil {
 			return nil, fmt.Errorf("%w: invalid addr %q: %v", ErrBlockedByGuard, addr, err)
 		}
-
 		// Host-level whitelist bypass (operator explicitly trusts this host).
 		if isHostInAllowList(host, cfg.ExtraAllowHosts) {
 			return base.DialContext(ctx, network, addr)
 		}
-
-		// Resolve the host. If the caller already passed a literal IP,
-		// LookupIP returns it directly; otherwise we get the real set
-		// the kernel would use — which is the one we need to validate.
-		ips, err := net.DefaultResolver.LookupIP(ctx, "ip", host)
+		conn, err := guarded(ctx, network, addr)
 		if err != nil {
-			return nil, fmt.Errorf("dns lookup failed for %q: %w", host, err)
+			return nil, wrapBlocked(err)
 		}
-		if len(ips) == 0 {
-			return nil, fmt.Errorf("%w: no addresses resolved for %q", ErrBlockedByGuard, host)
-		}
-
-		// Every resolved address must pass. One bad address is enough to
-		// refuse the connection (defeats split-resolution attacks where
-		// a host returns 127.0.0.1 *and* 169.254.169.254).
-		for _, ip := range ips {
-			if err := checkIP(ip, cfg); err != nil {
-				return nil, err
-			}
-		}
-
-		// Dial using the first address explicitly (so we don't repeat
-		// the DNS lookup with different results).
-		firstAddr := net.JoinHostPort(ips[0].String(), port)
-		return base.DialContext(ctx, network, firstAddr)
+		return conn, nil
 	}
 }
 
@@ -212,136 +242,4 @@ func WrapHTTPClient(client *http.Client, cfg Config) *http.Client {
 	}
 	client.Transport = HTTPTransport(cfg)
 	return client
-}
-
-// --- internal helpers ---
-
-// parseHostIP returns a net.IP if host is a textual IP address (v4 or v6,
-// with or without surrounding brackets). Returns nil otherwise.
-func parseHostIP(host string) net.IP {
-	h := host
-	// url.Hostname() strips brackets already, but be robust if the caller
-	// passed the raw form.
-	if strings.HasPrefix(h, "[") && strings.HasSuffix(h, "]") {
-		h = h[1 : len(h)-1]
-	}
-	return net.ParseIP(h)
-}
-
-func isHostInAllowList(host string, list []string) bool {
-	if len(list) == 0 {
-		return false
-	}
-	h := strings.ToLower(strings.TrimSpace(host))
-	for _, entry := range list {
-		if strings.EqualFold(strings.TrimSpace(entry), h) {
-			return true
-		}
-	}
-	return false
-}
-
-// checkIP returns nil if ip is acceptable under cfg, otherwise an error
-// wrapping ErrBlockedByGuard. The categorization covers blocked v4 / v6
-// ranges with one addition: v4-mapped IPv6
-// (::ffff:a.b.c.d) is unwrapped and re-checked as IPv4.
-func checkIP(ip net.IP, cfg Config) error {
-	if ip == nil {
-		return fmt.Errorf("%w: nil IP", ErrBlockedByGuard)
-	}
-
-	// Unwrap IPv4-mapped IPv6 (::ffff:a.b.c.d) and check as v4.
-	if v4 := ip.To4(); v4 != nil {
-		return checkIPv4(v4, cfg)
-	}
-
-	// True IPv6.
-	return checkIPv6(ip, cfg)
-}
-
-func checkIPv4(ip net.IP, cfg Config) error {
-	// Unspecified (0.0.0.0/8) — always block.
-	if ip[0] == 0 {
-		return fmt.Errorf("%w: unspecified/reserved IPv4 %s", ErrBlockedByGuard, ip)
-	}
-	// Multicast (224.0.0.0/4) and reserved (240.0.0.0/4) — always block.
-	if ip[0] >= 224 {
-		return fmt.Errorf("%w: multicast/reserved IPv4 %s", ErrBlockedByGuard, ip)
-	}
-	// Loopback: 127.0.0.0/8.
-	if ip[0] == 127 {
-		if !cfg.AllowLoopback {
-			return fmt.Errorf("%w: loopback IPv4 %s", ErrBlockedByGuard, ip)
-		}
-		return nil
-	}
-	// Link-local: 169.254.0.0/16 (includes AWS/GCP IMDS 169.254.169.254).
-	if ip[0] == 169 && ip[1] == 254 {
-		if !cfg.AllowLinkLocal {
-			return fmt.Errorf("%w: link-local/metadata IPv4 %s", ErrBlockedByGuard, ip)
-		}
-		return nil
-	}
-	// RFC1918: 10/8, 172.16/12, 192.168/16. Governed by AllowPrivate.
-	private := false
-	switch {
-	case ip[0] == 10:
-		private = true
-	case ip[0] == 172 && ip[1] >= 16 && ip[1] <= 31:
-		private = true
-	case ip[0] == 192 && ip[1] == 168:
-		private = true
-	}
-	if private {
-		if !cfg.AllowPrivate {
-			return fmt.Errorf("%w: private IPv4 %s", ErrBlockedByGuard, ip)
-		}
-		return nil
-	}
-
-	// CGNAT: 100.64.0.0/10 (RFC 6598). Governed by AllowCGNAT separately
-	// from AllowPrivate so operators can permit RFC1918 without exposing
-	// the Alibaba Cloud metadata endpoint at 100.100.100.200.
-	if ip[0] == 100 && ip[1] >= 64 && ip[1] <= 127 {
-		if !cfg.AllowCGNAT {
-			return fmt.Errorf("%w: CGNAT/metadata IPv4 %s", ErrBlockedByGuard, ip)
-		}
-		return nil
-	}
-
-	// Public IPv4 — allowed.
-	return nil
-}
-
-func checkIPv6(ip net.IP, cfg Config) error {
-	// Unspecified ::
-	if ip.IsUnspecified() {
-		return fmt.Errorf("%w: unspecified IPv6 %s", ErrBlockedByGuard, ip)
-	}
-	// Loopback ::1
-	if ip.IsLoopback() {
-		if !cfg.AllowLoopback {
-			return fmt.Errorf("%w: loopback IPv6 %s", ErrBlockedByGuard, ip)
-		}
-		return nil
-	}
-	// Link-local fe80::/10
-	if ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() {
-		if !cfg.AllowLinkLocal {
-			return fmt.Errorf("%w: link-local IPv6 %s", ErrBlockedByGuard, ip)
-		}
-		return nil
-	}
-	// Multicast ff00::/8
-	if ip.IsMulticast() {
-		return fmt.Errorf("%w: multicast IPv6 %s", ErrBlockedByGuard, ip)
-	}
-	// Unique Local Address (ULA) fc00::/7
-	if len(ip) == net.IPv6len && (ip[0]&0xfe) == 0xfc {
-		if !cfg.AllowPrivate {
-			return fmt.Errorf("%w: ULA IPv6 %s", ErrBlockedByGuard, ip)
-		}
-		return nil
-	}
-	return nil
 }

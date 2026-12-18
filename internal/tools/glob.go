@@ -1,6 +1,8 @@
 package tools
 
 import (
+	"github.com/oagentkit/textx/textutil"
+
 	"context"
 	"encoding/json"
 	"fmt"
@@ -192,58 +194,16 @@ func findFilesWithGlob(rootDir, pattern string, caseSensitive bool, ignorePatter
 	return entries, nil
 }
 
-// matchPattern matches a path against a glob pattern
+// matchPattern matches a path against a glob pattern（** 递归、? rune 级，
+// 规则内核委托 textx/textutil.GlobMatch 单源）。
 func matchPattern(path, pattern string, caseSensitive bool) (bool, error) {
+	path = filepath.ToSlash(path)
+	pattern = filepath.ToSlash(pattern)
 	if !caseSensitive {
 		path = strings.ToLower(path)
 		pattern = strings.ToLower(pattern)
 	}
-
-	// Convert ** to a special marker
-	pattern = strings.ReplaceAll(pattern, "**", "<<<DOUBLEGLOB>>>")
-
-	// Split pattern by /
-	patternParts := strings.Split(pattern, string(filepath.Separator))
-	pathParts := strings.Split(path, string(filepath.Separator))
-
-	return matchPatternParts(pathParts, patternParts)
-}
-
-// matchPatternParts recursively matches pattern parts
-func matchPatternParts(pathParts, patternParts []string) (bool, error) {
-	if len(patternParts) == 0 {
-		return len(pathParts) == 0, nil
-	}
-
-	if patternParts[0] == "<<<DOUBLEGLOB>>>" {
-		// ** matches zero or more directories
-		for i := 0; i <= len(pathParts); i++ {
-			matched, err := matchPatternParts(pathParts[i:], patternParts[1:])
-			if err != nil {
-				return false, err
-			}
-			if matched {
-				return true, nil
-			}
-		}
-		return false, nil
-	}
-
-	if len(pathParts) == 0 {
-		return false, nil
-	}
-
-	// Match current part
-	matched, err := filepath.Match(patternParts[0], pathParts[0])
-	if err != nil {
-		return false, err
-	}
-
-	if !matched {
-		return false, nil
-	}
-
-	return matchPatternParts(pathParts[1:], patternParts[1:])
+	return textutil.GlobMatch(pattern, path), nil
 }
 
 // sortFilesByModTime sorts files by modification time (newest first)
