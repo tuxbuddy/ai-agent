@@ -96,8 +96,16 @@ func (cfg Config) buildGuard() (*urlguard.Guard, error) {
 		cidrs = append(cidrs, "127.0.0.0/8", "::1/128")
 		opts = append(opts, urlguard.WithAllowDomains("localhost"))
 	}
+	// upstream WithAllowPrivate 是粗粒度豁免（整组内置网段含 CGNAT 一起
+	// 放行，pkg#236 收敛口径）——与 phase8 契约「AllowPrivate 只放 RFC1918、
+	// CGNAT 由 AllowCGNAT 单独授权」冲突。改用显式 RFC1918 允许网段表达
+	// 同一语义（WithAllowCIDRs 与内置判定同层，拨号面同享）。
 	if cfg.AllowPrivate {
-		opts = append(opts, urlguard.WithAllowPrivate())
+		cidrs = append(cidrs,
+			"10.0.0.0/8",
+			"172.16.0.0/12",
+			"192.168.0.0/16",
+		)
 	}
 	if cfg.AllowCGNAT {
 		cidrs = append(cidrs, "100.64.0.0/10")
