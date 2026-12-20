@@ -13,7 +13,7 @@ require (
 	github.com/oekit/authx v0.19.1
 	github.com/oekit/concurrency v0.51.0
 	github.com/oekit/logx/sink v0.1.4
-	github.com/oekit/pkg v0.83.0
+	github.com/oekit/pkg v0.84.0
 	github.com/yi-nology/goagent-kernel v0.101.0
 	github.com/yi-nology/goagent-runtime v0.21.2
 	golang.org/x/crypto v0.61.0
