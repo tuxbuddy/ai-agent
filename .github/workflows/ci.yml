@@ -19,8 +19,8 @@ jobs:
         # 桩，平台能力清单显式标记 unsupported，高危命令 fail-closed 拒绝。
         os: [ubuntu-24.04, ubuntu-22.04, macos-15]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version: '1.27'
           cache: true
@@ -38,8 +38,8 @@ jobs:
     name: Cross GOOS=darwin
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version: '1.27'
           cache: true
@@ -82,8 +82,8 @@ jobs:
             yum install -y ca-certificates git make tar && update-ca-trust || true
           fi
           git config --global --add safe.directory '*' || true
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version: '1.27'
           cache: true
@@ -105,8 +105,8 @@ jobs:
           - goos: linux
             goarch: arm64
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version: '1.27'
           cache: true
@@ -115,7 +115,7 @@ jobs:
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
         run: make build-release
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ai-agent-${{ matrix.goos }}-${{ matrix.goarch }}
           path: bin/ai-agent
