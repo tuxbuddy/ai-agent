@@ -5,17 +5,17 @@ go 1.27.5
 require (
 	github.com/charmbracelet/lipgloss v1.1.1
 	github.com/creack/pty v1.1.24
-	github.com/mattn/go-runewidth v0.0.33
+	github.com/mattn/go-runewidth v0.0.34
 	github.com/muesli/termenv v0.16.0
 	github.com/oagentkit/agent v0.18.3
 	github.com/oagentkit/guardx v0.34.0
 	github.com/oagentkit/textx v0.16.0
-	github.com/oekit/authx v0.20.0
-	github.com/oekit/concurrency v0.51.0
+	github.com/oekit/authx v0.24.0
+	github.com/oekit/concurrency v0.55.0
 	github.com/oekit/logx/sink v0.1.4
-	github.com/oekit/pkg v0.85.0
+	github.com/oekit/pkg v0.88.1
 	github.com/yi-nology/goagent-kernel v0.101.0
-	github.com/yi-nology/goagent-runtime v0.21.2
+	github.com/yi-nology/goagent-runtime v0.21.4
 	golang.org/x/crypto v0.62.0
 	golang.org/x/sys v0.51.0
 	golang.org/x/term v0.49.0
@@ -34,7 +34,7 @@ require (
 	github.com/lucasb-eyer/go-colorful v1.4.1 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/oagentkit/promptx v0.12.1 // indirect
-	github.com/oekit/logx v0.15.1 // indirect
+	github.com/oekit/logx v0.19.0 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
 	github.com/xo/terminfo v1.3.1 // indirect
 	gopkg.in/check.v1 v1.0.0-20201130134442-10cb98267c6c // indirect
