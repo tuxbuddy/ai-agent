@@ -12,6 +12,7 @@ require (
 	github.com/oagentkit/textx v0.16.0
 	github.com/oekit/authx v0.24.0
 	github.com/oekit/concurrency v0.55.0
+	github.com/oekit/core v0.25.0
 	github.com/oekit/logx/sink v0.1.4
 	github.com/oekit/pkg v0.88.1
 	github.com/yi-nology/goagent-kernel v0.101.0

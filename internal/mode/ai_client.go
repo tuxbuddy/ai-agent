@@ -64,9 +64,9 @@ func (c *AIServiceClient) BaseURL() string { return c.baseURL }
 
 // aiEnvelope 对齐 ai-service 统一信封 {"code":0,"msg":"","data":...}。
 type aiEnvelope struct {
-	Code int             `json:"code"`
-	Msg  string          `json:"msg"`
-	Data json.RawMessage `json:"data,omitempty"`
+	Code int             `json:"code" yaml:"code"`
+	Msg  string          `json:"msg" yaml:"msg"`
+	Data json.RawMessage `json:"data,omitempty" yaml:"data,omitempty"`
 }
 
 // newAIRequest 组装带鉴权头的请求。ctx 贯穿取消语义（SSE 流跟随 ctx）。
@@ -104,21 +104,21 @@ func decodeEnvelope(resp *http.Response, wOut any) error {
 
 // ChatMessage 对齐 ai-service chat.ClientMessage 的最小子集。
 type ChatMessage struct {
-	Role    string `json:"role"`
-	Content string `json:"content"`
+	Role    string `json:"role" yaml:"role"`
+	Content string `json:"content" yaml:"content"`
 }
 
 // ChatRequest 对齐 ai-service chat.ChatRequest 的最小可用子集。
 type ChatRequest struct {
 	// SessionID 远端会话 ID；空串 = 由服务端新建（响应首个 data 事件回传）。
-	SessionID string `json:"session_id,omitempty"`
+	SessionID string `json:"session_id,omitempty" yaml:"session_id,omitempty"`
 	// Messages 本轮输入（managed 模式下通常只带一条 user 消息；
 	// 多轮上下文由 ai-service 服务端会话存储维护）。
-	Messages []ChatMessage `json:"messages,omitempty"`
+	Messages []ChatMessage `json:"messages,omitempty" yaml:"messages,omitempty"`
 	// Stream 缺省即 SSE；显式置 true 以防服务端默认变化。
-	Stream *bool `json:"stream,omitempty"`
+	Stream *bool `json:"stream,omitempty" yaml:"stream,omitempty"`
 	// Context 自由上下文（hybrid/managed 诊断上下文注入点，如主机资产摘要）。
-	Context map[string]any `json:"context,omitempty"`
+	Context map[string]any `json:"context,omitempty" yaml:"context,omitempty"`
 }
 
 // StreamEvent 是解析后的一条 SSE 事件。
@@ -217,7 +217,7 @@ func (c *AIServiceClient) ChatStream(ctx context.Context, req ChatRequest, onEve
 			if ev.Event == "data" && sessionID == "" {
 				// 首个 data prelude 携带 session_id。
 				var prelude struct {
-					SessionID string `json:"session_id"`
+					SessionID string `json:"session_id" yaml:"session_id"`
 				}
 				if json.Unmarshal(ev.Data, &prelude) == nil && prelude.SessionID != "" {
 					sessionID = prelude.SessionID
@@ -337,13 +337,13 @@ func parseSSE(r io.Reader, onEvent func(StreamEvent) error) (bool, error) {
 
 // RemoteSession 远端会话摘要。
 type RemoteSession struct {
-	SessionID  string    `json:"session_id"`
-	Title      string    `json:"title"`
-	Summary    string    `json:"summary,omitempty"`
-	MessageCnt int       `json:"message_count,omitempty"`
-	Pinned     bool      `json:"pinned,omitempty"`
-	CreatedAt  time.Time `json:"created_at,omitempty"`
-	UpdatedAt  time.Time `json:"updated_at,omitempty"`
+	SessionID  string    `json:"session_id" yaml:"session_id"`
+	Title      string    `json:"title" yaml:"title"`
+	Summary    string    `json:"summary,omitempty" yaml:"summary,omitempty"`
+	MessageCnt int       `json:"message_count,omitempty" yaml:"message_count,omitempty"`
+	Pinned     bool      `json:"pinned,omitempty" yaml:"pinned,omitempty"`
+	CreatedAt  time.Time `json:"created_at,omitempty" yaml:"created_at,omitempty"`
+	UpdatedAt  time.Time `json:"updated_at,omitempty" yaml:"updated_at,omitempty"`
 }
 
 // ListSessions 拉取远端会话列表（GET /api/v2/ai/sessions）。
@@ -362,7 +362,7 @@ func (c *AIServiceClient) ListSessions(ctx context.Context, limit, offset int) (
 		return nil, fmt.Errorf("ai-service 会话列表请求失败: %w", err)
 	}
 	var out struct {
-		Sessions []RemoteSession `json:"sessions"`
+		Sessions []RemoteSession `json:"sessions" yaml:"sessions"`
 	}
 	if err := decodeEnvelope(resp, &out); err != nil {
 		return nil, err
@@ -372,9 +372,9 @@ func (c *AIServiceClient) ListSessions(ctx context.Context, limit, offset int) (
 
 // RemoteMessage 远端会话消息（对齐 ai-service session.Store 消息形态的只读子集）。
 type RemoteMessage struct {
-	Role    string          `json:"role"`
-	Content string          `json:"content,omitempty"`
-	Parts   json.RawMessage `json:"parts,omitempty"`
+	Role    string          `json:"role" yaml:"role"`
+	Content string          `json:"content,omitempty" yaml:"content,omitempty"`
+	Parts   json.RawMessage `json:"parts,omitempty" yaml:"parts,omitempty"`
 }
 
 // GetSessionDetail 拉取远端会话详情与消息回放（GET /api/v2/ai/sessions/detail）。
@@ -393,8 +393,8 @@ func (c *AIServiceClient) GetSessionDetail(ctx context.Context, sessionID string
 		return nil, nil, fmt.Errorf("ai-service 会话详情请求失败: %w", err)
 	}
 	var out struct {
-		Session  RemoteSession   `json:"session"`
-		Messages []RemoteMessage `json:"messages"`
+		Session  RemoteSession   `json:"session" yaml:"session"`
+		Messages []RemoteMessage `json:"messages" yaml:"messages"`
 	}
 	if err := decodeEnvelope(resp, &out); err != nil {
 		return nil, nil, err

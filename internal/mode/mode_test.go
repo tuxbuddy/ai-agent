@@ -137,7 +137,7 @@ func TestValidate(t *testing.T) {
 }
 
 func TestConfigRoundTripJSON(t *testing.T) {
-	// config.json 的 mode 段必须能无损 round-trip（AgentConfig 嵌入路径）。
+	// config.yaml 的 mode 段必须能无损 round-trip（AgentConfig 嵌入路径）。
 	in := `{"name":"managed","ai_service":{"base_url":"https://ai","token":"t","session_prefix":"p"},"manage":{"base_url":"https://m","token":"m"}}`
 	var cfg Config
 	if err := json.Unmarshal([]byte(in), &cfg); err != nil {

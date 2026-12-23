@@ -7,8 +7,8 @@
 #
 # 布局与 deb/rpm 包一致：
 #   /usr/bin/ai-agent
-#   /usr/share/ai_agent/config.json.template
-#   /usr/share/ai_agent/subagents.json.template
+#   /usr/share/ai_agent/config.yaml.template
+#   /usr/share/ai_agent/subagents.yaml.template
 #   /usr/share/ai_agent/skills/...
 set -euo pipefail
 
@@ -56,25 +56,30 @@ install -m 755 "$tmp_bin" "$BIN"
 echo "==> 安装配置模板到 $SHARE_DIR"
 install -d -m 755 "$SHARE_DIR/skills"
 repo="$(cd "$(dirname "$0")/.." && pwd)"
-if [ -f "$repo/configs/ai_agent/config.json" ]; then
-  install -m 644 "$repo/configs/ai_agent/config.json" "$SHARE_DIR/config.json.template"
+if [ -f "$repo/etc/ai_agent/config.yaml" ]; then
+  install -m 644 "$repo/etc/ai_agent/config.yaml" "$SHARE_DIR/config.yaml.template"
 fi
-if [ -f "$repo/configs/ai_agent/subagents.json" ]; then
-  install -m 644 "$repo/configs/ai_agent/subagents.json" "$SHARE_DIR/subagents.json.template"
+if [ -f "$repo/etc/ai_agent/subagents.yaml" ]; then
+  install -m 644 "$repo/etc/ai_agent/subagents.yaml" "$SHARE_DIR/subagents.yaml.template"
 fi
-if [ -d "$repo/configs/ai_agent/skills" ]; then
-  cp -r "$repo/configs/ai_agent/skills/." "$SHARE_DIR/skills/"
+if [ -d "$repo/etc/ai_agent/skills" ]; then
+  cp -r "$repo/etc/ai_agent/skills/." "$SHARE_DIR/skills/"
 fi
 
-# 每用户配置种子（存在则不覆盖）
+# 每用户配置种子（存在则不覆盖；保留 legacy config.json 安装）
 for home in /root /home/*; do
   [ -d "$home" ] || continue
   cfg_dir="$home/.ai_agent"
-  if [ ! -f "$cfg_dir/config.json" ] && [ -f "$SHARE_DIR/config.json.template" ]; then
+  if [ ! -f "$cfg_dir/config.yaml" ] && [ ! -f "$cfg_dir/config.json" ] && [ -f "$SHARE_DIR/config.yaml.template" ]; then
     mkdir -p "$cfg_dir"
-    cp "$SHARE_DIR/config.json.template" "$cfg_dir/config.json"
+    cp "$SHARE_DIR/config.yaml.template" "$cfg_dir/config.yaml"
+    chown -R "$(stat -c '%U:%G' "$home")" "$cfg_dir" 2>/dev/null || true
+  fi
+  if [ ! -f "$cfg_dir/subagents.yaml" ] && [ ! -f "$cfg_dir/subagents.json" ] && [ -f "$SHARE_DIR/subagents.yaml.template" ]; then
+    mkdir -p "$cfg_dir"
+    cp "$SHARE_DIR/subagents.yaml.template" "$cfg_dir/subagents.yaml"
     chown -R "$(stat -c '%U:%G' "$home")" "$cfg_dir" 2>/dev/null || true
   fi
 done
 
-echo "==> 完成。运行: ai-agent  （配置: ~/.ai_agent/config.json）"
+echo "==> 完成。运行: ai-agent  （配置: ~/.ai_agent/config.yaml）"

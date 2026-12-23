@@ -315,7 +315,7 @@ func (m *MCPManager) StopAll() error {
 
 // MCPToolCall represents a tool call in MCP format
 type MCPToolCall struct {
-	Server string                 `json:"server"`
-	Tool   string                 `json:"tool"`
-	Params map[string]interface{} `json:"params"`
+	Server string                 `json:"server" yaml:"server"`
+	Tool   string                 `json:"tool" yaml:"tool"`
+	Params map[string]interface{} `json:"params" yaml:"params"`
 }

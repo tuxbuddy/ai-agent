@@ -6,7 +6,7 @@ import (
 )
 
 // TestGetDefaultLogPath_Unified verifies the default log path matches the value
-// used in configs/ai_agent/config.json (agent_log_file) and the Makefile, so
+// used in etc/ai_agent/config.yaml (agent_log_file) and the Makefile, so
 // that `make run-agent` writes to the same file `make logs` tails (issue
 // IK18MY).
 func TestGetDefaultLogPath_Unified(t *testing.T) {

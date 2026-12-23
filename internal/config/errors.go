@@ -57,18 +57,14 @@ func NewAPIKeyMissingError(provider ProviderType) *ConfigError {
 
 	// Config file method
 	suggestion.WriteString("Edit config file:\n")
-	suggestion.WriteString(fmt.Sprintf("  Config path: /etc/%s/config.json\n", platform.ConfigDirName))
+	suggestion.WriteString(fmt.Sprintf("  Config path: /etc/%s/config.yaml\n", platform.ConfigDirName))
 	suggestion.WriteString("  Example:\n")
-	suggestion.WriteString(fmt.Sprintf(`  {
-    "active_provider": "%s",
-    "providers": {
-      "%s": {
-        "api_key": "your-api-key",
-        "base_url": "https://api.example.com/v1",
-        "model": "model-name"
-      }
-    }
-  }
+	suggestion.WriteString(fmt.Sprintf(`  active_provider: "%s"
+  providers:
+    %s:
+      api_key: "your-api-key"
+      base_url: "https://api.example.com/v1"
+      model: "model-name"
 `, provider, provider))
 
 	return &ConfigError{
@@ -86,21 +82,17 @@ func NewProviderNotConfiguredError(provider ProviderType) *ConfigError {
 
 	var suggestion strings.Builder
 	suggestion.WriteString(fmt.Sprintf("Please add %s configuration to config file:\n\n", providerName))
-	suggestion.WriteString(fmt.Sprintf("Config path: /etc/%s/config.json\n\n", platform.ConfigDirName))
+	suggestion.WriteString(fmt.Sprintf("Config path: /etc/%s/config.yaml\n\n", platform.ConfigDirName))
 
 	suggestion.WriteString(fmt.Sprintf(`Example:
-{
-  "active_provider": "%s",
-  "providers": {
-    "%s": {
-      "api_key": "your-api-key",
-      "base_url": "https://api.example.com/v1",
-      "model": "model-name",
-      "max_tokens": 4096,
-      "temperature": 0.7
-    }
-  }
-}
+active_provider: "%s"
+providers:
+  %s:
+    api_key: "your-api-key"
+    base_url: "https://api.example.com/v1"
+    model: "model-name"
+    max_tokens: 4096
+    temperature: 0.7
 `, provider, provider))
 
 	return &ConfigError{
@@ -117,16 +109,12 @@ func ValidateConfig(cfg *AgentConfig) *ConfigError {
 		return &ConfigError{
 			Code:    ErrCodeInvalidConfig,
 			Message: "Configuration is empty",
-			Suggestion: fmt.Sprintf(`Please create config file: /etc/%s/config.json
+			Suggestion: fmt.Sprintf(`Please create config file: /etc/%s/config.yaml
 
 Minimal example (using DeepSeek):
-{
-  "providers": {
-    "deepseek": {
-      "api_key": "your-deepseek-api-key"
-    }
-  }
-}
+providers:
+  deepseek:
+    api_key: "your-deepseek-api-key"
 `, platform.ConfigDirName),
 		}
 	}
@@ -152,7 +140,7 @@ Minimal example (using DeepSeek):
 			return &ConfigError{
 				Code:       ErrCodeInvalidConfig,
 				Message:    "Multiple providers configured but active_provider not specified",
-				Suggestion: "Please set \"active_provider\" field in config file, or keep only one provider",
+				Suggestion: "Please set active_provider field in config file, or keep only one provider",
 			}
 		}
 	}
@@ -170,4 +158,3 @@ Minimal example (using DeepSeek):
 
 	return nil
 }
-

@@ -244,9 +244,9 @@ func (p *Pool) Close() {
 
 // TargetStats 单目标计数（含跳板链口径）。
 type TargetStats struct {
-	DialCount  int64 `json:"dial_count"`
-	ReuseCount int64 `json:"reuse_count"`
-	Active     int   `json:"active"`
+	DialCount  int64 `json:"dial_count" yaml:"dial_count"`
+	ReuseCount int64 `json:"reuse_count" yaml:"reuse_count"`
+	Active     int   `json:"active" yaml:"active"`
 }
 
 // Snapshot 指标快照（dial_count / reuse_count / active 全局与分目标，
@@ -286,19 +286,19 @@ func (p *Pool) Snapshot() Snapshot {
 // Snapshot 指标快照。
 type Snapshot struct {
 	// DialCount 建立次数（成功新拨）。
-	DialCount int64 `json:"dial_count"`
+	DialCount int64 `json:"dial_count" yaml:"dial_count"`
 	// DialFailures 拨号失败次数（认证/网络/校验）。
-	DialFailures int64 `json:"dial_failures"`
+	DialFailures int64 `json:"dial_failures" yaml:"dial_failures"`
 	// ReuseCount 复用次数。
-	ReuseCount int64 `json:"reuse_count"`
+	ReuseCount int64 `json:"reuse_count" yaml:"reuse_count"`
 	// ClosedCount 被回收/关闭的连接数。
-	ClosedCount int64 `json:"closed_count"`
+	ClosedCount int64 `json:"closed_count" yaml:"closed_count"`
 	// ActiveConns 引用计数 > 0 的连接数。
-	ActiveConns int `json:"active"`
+	ActiveConns int `json:"active" yaml:"active"`
 	// IdleConns 空闲待回收连接数。
-	IdleConns int `json:"idle"`
+	IdleConns int `json:"idle" yaml:"idle"`
 	// PerTarget 分目标明细（键含跳板链）。
-	PerTarget map[string]TargetStats `json:"per_target,omitempty"`
+	PerTarget map[string]TargetStats `json:"per_target,omitempty" yaml:"per_target,omitempty"`
 }
 
 // LogSnapshot 打一行指标摘要日志。

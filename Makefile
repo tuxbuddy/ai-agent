@@ -127,12 +127,12 @@ run: build
 ## run-agent: Build and run the terminal with agent enabled
 run-agent: build
 	@echo "🚀 Starting terminal with agent..."
-	@if [ ! -f $(HOME)/.$(CONFIG_DIR)/config.json ]; then \
+	@if [ ! -f $(HOME)/.$(CONFIG_DIR)/config.yaml ] && [ ! -f $(HOME)/.$(CONFIG_DIR)/config.json ]; then \
 		echo "⚠️  Config file not found. Creating from template..."; \
 		mkdir -p $(HOME)/.$(CONFIG_DIR); \
-		cp configs/$(CONFIG_DIR)/config.json $(HOME)/.$(CONFIG_DIR)/config.json; \
-		cp configs/$(CONFIG_DIR)/subagents.json $(HOME)/.$(CONFIG_DIR)/subagents.json; \
-		echo "✅ Please edit $(HOME)/.$(CONFIG_DIR)/config.json with your API keys"; \
+		cp etc/$(CONFIG_DIR)/config.yaml $(HOME)/.$(CONFIG_DIR)/config.yaml; \
+		cp etc/$(CONFIG_DIR)/subagents.yaml $(HOME)/.$(CONFIG_DIR)/subagents.yaml; \
+		echo "✅ Please edit $(HOME)/.$(CONFIG_DIR)/config.yaml with your API keys"; \
 	fi
 	$(BUILD_DIR)/$(BINARY_NAME) -log /tmp/$(SERVICE_NAME).log
 
@@ -232,27 +232,27 @@ install-platform: build-release
 		echo "❌ Release binary $(BUILD_DIR)/$(BINARY_CMD) not found"; \
 		exit 1; \
 	fi
-	@if [ ! -d "configs/$(CONFIG_DIR)" ]; then \
-		echo "❌ Config directory configs/$(CONFIG_DIR) not found"; \
+	@if [ ! -d "etc/$(CONFIG_DIR)" ]; then \
+		echo "❌ Config directory etc/$(CONFIG_DIR) not found"; \
 		exit 1; \
 	fi
 	# Layout (mirrors the RPM):
 	#   $(PREFIX)/bin/$(BINARY_CMD)
-	#   $(PREFIX)/share/$(CONFIG_DIR)/config.json.template
-	#   $(PREFIX)/share/$(CONFIG_DIR)/subagents.json.template
+	#   $(PREFIX)/share/$(CONFIG_DIR)/config.yaml.template
+	#   $(PREFIX)/share/$(CONFIG_DIR)/subagents.yaml.template
 	#   $(PREFIX)/share/$(CONFIG_DIR)/skills/...
 	$(SUDO) install -d -m 755 "$(DESTDIR)$(PREFIX)/bin"
 	$(SUDO) install -d -m 755 "$(DESTDIR)$(PREFIX)/share/$(CONFIG_DIR)"
 	$(SUDO) install -d -m 755 "$(DESTDIR)$(PREFIX)/share/$(CONFIG_DIR)/skills"
 	$(SUDO) install -m 755 "$(BUILD_DIR)/$(BINARY_CMD)" \
 		"$(DESTDIR)$(PREFIX)/bin/$(BINARY_CMD)"
-	$(SUDO) install -m 644 "configs/$(CONFIG_DIR)/config.json" \
-		"$(DESTDIR)$(PREFIX)/share/$(CONFIG_DIR)/config.json.template"
-	$(SUDO) install -m 644 "configs/$(CONFIG_DIR)/subagents.json" \
-		"$(DESTDIR)$(PREFIX)/share/$(CONFIG_DIR)/subagents.json.template"
-	@if [ -d "configs/$(CONFIG_DIR)/skills" ]; then \
+	$(SUDO) install -m 644 "etc/$(CONFIG_DIR)/config.yaml" \
+		"$(DESTDIR)$(PREFIX)/share/$(CONFIG_DIR)/config.yaml.template"
+	$(SUDO) install -m 644 "etc/$(CONFIG_DIR)/subagents.yaml" \
+		"$(DESTDIR)$(PREFIX)/share/$(CONFIG_DIR)/subagents.yaml.template"
+	@if [ -d "etc/$(CONFIG_DIR)/skills" ]; then \
 		echo "  • copying shipped skills..."; \
-		$(SUDO) cp -rT "configs/$(CONFIG_DIR)/skills" \
+		$(SUDO) cp -rT "etc/$(CONFIG_DIR)/skills" \
 			"$(DESTDIR)$(PREFIX)/share/$(CONFIG_DIR)/skills"; \
 		$(SUDO) find "$(DESTDIR)$(PREFIX)/share/$(CONFIG_DIR)/skills" -type d \
 			-exec chmod 755 {} +; \
@@ -262,7 +262,7 @@ install-platform: build-release
 			\( -name '*.sh' -o -name '*.py' \) -exec chmod 755 {} +; \
 		echo "    skills installed under $(DESTDIR)$(PREFIX)/share/$(CONFIG_DIR)/skills/"; \
 	else \
-		echo "  • no shipped skills directory at configs/$(CONFIG_DIR)/skills, skipping"; \
+		echo "  • no shipped skills directory at etc/$(CONFIG_DIR)/skills, skipping"; \
 	fi
 	# Run the equivalent of the RPM %post script -- only when we are really
 	# installing on this host (DESTDIR is empty); otherwise it would seed
@@ -270,15 +270,15 @@ install-platform: build-release
 	@if [ -z "$(DESTDIR)" ]; then \
 		USER_CONFIG_DIR="$$HOME/.$(CONFIG_DIR)"; \
 		mkdir -p "$$USER_CONFIG_DIR" "$$USER_CONFIG_DIR/skills"; \
-		if [ ! -f "$$USER_CONFIG_DIR/config.json" ]; then \
-			cp "$(PREFIX)/share/$(CONFIG_DIR)/config.json.template" \
-				"$$USER_CONFIG_DIR/config.json"; \
-			chmod 644 "$$USER_CONFIG_DIR/config.json"; \
+		if [ ! -f "$$USER_CONFIG_DIR/config.yaml" ] && [ ! -f "$$USER_CONFIG_DIR/config.json" ]; then \
+			cp "$(PREFIX)/share/$(CONFIG_DIR)/config.yaml.template" \
+				"$$USER_CONFIG_DIR/config.yaml"; \
+			chmod 644 "$$USER_CONFIG_DIR/config.yaml"; \
 		fi; \
-		if [ ! -f "$$USER_CONFIG_DIR/subagents.json" ]; then \
-			cp "$(PREFIX)/share/$(CONFIG_DIR)/subagents.json.template" \
-				"$$USER_CONFIG_DIR/subagents.json"; \
-			chmod 644 "$$USER_CONFIG_DIR/subagents.json"; \
+		if [ ! -f "$$USER_CONFIG_DIR/subagents.yaml" ] && [ ! -f "$$USER_CONFIG_DIR/subagents.json" ]; then \
+			cp "$(PREFIX)/share/$(CONFIG_DIR)/subagents.yaml.template" \
+				"$$USER_CONFIG_DIR/subagents.yaml"; \
+			chmod 644 "$$USER_CONFIG_DIR/subagents.yaml"; \
 		fi; \
 		echo ""; \
 		echo "✅ $(AGENT_NAME) installed."; \
@@ -286,7 +286,7 @@ install-platform: build-release
 		echo "   Shared : $(PREFIX)/share/$(CONFIG_DIR)/"; \
 		echo "   User   : $$USER_CONFIG_DIR/"; \
 		echo ""; \
-		echo "Next: edit $$USER_CONFIG_DIR/config.json with your API key, then run \`$(BINARY_CMD)\`."; \
+		echo "Next: edit $$USER_CONFIG_DIR/config.yaml with your API key, then run \`$(BINARY_CMD)\`."; \
 	else \
 		echo ""; \
 		echo "✅ Staged $(AGENT_NAME) into $(DESTDIR)$(PREFIX) (post-install skipped for staging build)."; \

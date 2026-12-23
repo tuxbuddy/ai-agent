@@ -58,58 +58,58 @@ func (c *ManageClient) BaseURL() string { return c.baseURL }
 // JSON 标签对齐 gen/http/model/agent/agent.pb.go 的 `json` 标签；
 // 仅取诊断上下文相关字段，未知字段忽略（前向兼容）。
 type Node struct {
-	ID            uint64 `json:"id"`
-	AgentUUID     string `json:"agent_uuid,omitempty"`
-	Hostname      string `json:"hostname,omitempty"`
-	IP            string `json:"ip,omitempty"`
-	OSName        string `json:"os_name,omitempty"`
-	OSFamily      string `json:"os_family,omitempty"`
-	OSVersionID   string `json:"os_version_id,omitempty"`
-	Arch          string `json:"arch,omitempty"`
-	AgentVersion  string `json:"agent_version,omitempty"`
-	Status        string `json:"status,omitempty"`
-	Online        string `json:"online,omitempty"`
-	LastSeenAt    int64  `json:"last_seen_at,omitempty"`
-	ProjectID     uint64 `json:"project_id,omitempty"`
-	ClusterID     uint64 `json:"cluster_id,omitempty"`
-	AssetID       string `json:"asset_id,omitempty"`
-	SN            string `json:"sn,omitempty"`
-	OSKernel      string `json:"os_kernel,omitempty"`
-	ServerSubType string `json:"server_sub_type,omitempty"`
-	CPUCount      int32  `json:"cpu_count,omitempty"`
-	MemoryKB      uint64 `json:"memory_kb,omitempty"`
-	DiskKB        uint64 `json:"disk_kb,omitempty"`
-	Maintainer    string `json:"maintainer,omitempty"`
+	ID            uint64 `json:"id" yaml:"id"`
+	AgentUUID     string `json:"agent_uuid,omitempty" yaml:"agent_uuid,omitempty"`
+	Hostname      string `json:"hostname,omitempty" yaml:"hostname,omitempty"`
+	IP            string `json:"ip,omitempty" yaml:"ip,omitempty"`
+	OSName        string `json:"os_name,omitempty" yaml:"os_name,omitempty"`
+	OSFamily      string `json:"os_family,omitempty" yaml:"os_family,omitempty"`
+	OSVersionID   string `json:"os_version_id,omitempty" yaml:"os_version_id,omitempty"`
+	Arch          string `json:"arch,omitempty" yaml:"arch,omitempty"`
+	AgentVersion  string `json:"agent_version,omitempty" yaml:"agent_version,omitempty"`
+	Status        string `json:"status,omitempty" yaml:"status,omitempty"`
+	Online        string `json:"online,omitempty" yaml:"online,omitempty"`
+	LastSeenAt    int64  `json:"last_seen_at,omitempty" yaml:"last_seen_at,omitempty"`
+	ProjectID     uint64 `json:"project_id,omitempty" yaml:"project_id,omitempty"`
+	ClusterID     uint64 `json:"cluster_id,omitempty" yaml:"cluster_id,omitempty"`
+	AssetID       string `json:"asset_id,omitempty" yaml:"asset_id,omitempty"`
+	SN            string `json:"sn,omitempty" yaml:"sn,omitempty"`
+	OSKernel      string `json:"os_kernel,omitempty" yaml:"os_kernel,omitempty"`
+	ServerSubType string `json:"server_sub_type,omitempty" yaml:"server_sub_type,omitempty"`
+	CPUCount      int32  `json:"cpu_count,omitempty" yaml:"cpu_count,omitempty"`
+	MemoryKB      uint64 `json:"memory_kb,omitempty" yaml:"memory_kb,omitempty"`
+	DiskKB        uint64 `json:"disk_kb,omitempty" yaml:"disk_kb,omitempty"`
+	Maintainer    string `json:"maintainer,omitempty" yaml:"maintainer,omitempty"`
 }
 
 // ListNodesParams 节点列表筛选参数。
 type ListNodesParams struct {
 	// Page / PageSize 服务端分页（<=0 用默认 1 / 50）。
-	Page     int `json:"page,omitempty"`
-	PageSize int `json:"page_size,omitempty"`
+	Page     int `json:"page,omitempty" yaml:"page,omitempty"`
+	PageSize int `json:"page_size,omitempty" yaml:"page_size,omitempty"`
 	// Status 服务端过滤：agent 状态。
-	Status string `json:"status,omitempty"`
+	Status string `json:"status,omitempty" yaml:"status,omitempty"`
 	// Keyword 服务端关键字（主机名/IP 等）。
-	Keyword string `json:"keyword,omitempty"`
+	Keyword string `json:"keyword,omitempty" yaml:"keyword,omitempty"`
 	// ProjectID / ClusterID 客户端侧过滤（服务端暂不支持，见类型注释）。
 	// 0 = 不过滤。
-	ProjectID uint64 `json:"project_id,omitempty"`
-	ClusterID uint64 `json:"cluster_id,omitempty"`
+	ProjectID uint64 `json:"project_id,omitempty" yaml:"project_id,omitempty"`
+	ClusterID uint64 `json:"cluster_id,omitempty" yaml:"cluster_id,omitempty"`
 }
 
 // NodeListPage 分页结果。
 type NodeListPage struct {
-	Nodes    []Node `json:"nodes"`
-	Total    int64  `json:"total"`
-	Page     int    `json:"page"`
-	PageSize int    `json:"page_size"`
+	Nodes    []Node `json:"nodes" yaml:"nodes"`
+	Total    int64  `json:"total" yaml:"total"`
+	Page     int    `json:"page" yaml:"page"`
+	PageSize int    `json:"page_size" yaml:"page_size"`
 }
 
 // manageEnvelope 对齐 manage-service 统一信封 {"code":0,"message":"","data":...}。
 type manageEnvelope struct {
-	Code    int             `json:"code"`
-	Message string          `json:"message"`
-	Data    json.RawMessage `json:"data,omitempty"`
+	Code    int             `json:"code" yaml:"code"`
+	Message string          `json:"message" yaml:"message"`
+	Data    json.RawMessage `json:"data,omitempty" yaml:"data,omitempty"`
 }
 
 // newManageRequest 组装带鉴权头的请求。
@@ -175,10 +175,10 @@ func (c *ManageClient) ListNodes(ctx context.Context, p ListNodesParams) (*NodeL
 		return nil, fmt.Errorf("manage-service 节点列表请求失败: %w", err)
 	}
 	var out struct {
-		List     []Node `json:"list"`
-		Total    int64  `json:"total"`
-		Page     int    `json:"page"`
-		PageSize int    `json:"page_size"`
+		List     []Node `json:"list" yaml:"list"`
+		Total    int64  `json:"total" yaml:"total"`
+		Page     int    `json:"page" yaml:"page"`
+		PageSize int    `json:"page_size" yaml:"page_size"`
 	}
 	if err := decodeManageEnvelope(resp, &out); err != nil {
 		return nil, err
@@ -216,7 +216,7 @@ func (c *ManageClient) GetNode(ctx context.Context, agentID uint64) (*Node, erro
 		return nil, fmt.Errorf("manage-service 节点详情请求失败: %w", err)
 	}
 	var out struct {
-		Agent Node `json:"agent"`
+		Agent Node `json:"agent" yaml:"agent"`
 	}
 	if err := decodeManageEnvelope(resp, &out); err != nil {
 		return nil, err
@@ -228,23 +228,23 @@ func (c *ManageClient) GetNode(ctx context.Context, agentID uint64) (*Node, erro
 // 与本地提示构建）。字段刻意保持只读、无凭据、无命令输出。
 type DiagContext struct {
 	// GeneratedAt 采集时间。
-	GeneratedAt time.Time `json:"generated_at"`
+	GeneratedAt time.Time `json:"generated_at" yaml:"generated_at"`
 	// ProjectID / ClusterID 采集口径（0 = 未按该维度过滤）。
-	ProjectID uint64 `json:"project_id,omitempty"`
-	ClusterID uint64 `json:"cluster_id,omitempty"`
+	ProjectID uint64 `json:"project_id,omitempty" yaml:"project_id,omitempty"`
+	ClusterID uint64 `json:"cluster_id,omitempty" yaml:"cluster_id,omitempty"`
 	// Nodes 参与诊断的节点摘要（已裁剪到诊断最小字段集）。
-	Nodes []NodeSummary `json:"nodes"`
+	Nodes []NodeSummary `json:"nodes" yaml:"nodes"`
 }
 
 // NodeSummary 单节点诊断摘要（最小字段集）。
 type NodeSummary struct {
-	AgentUUID string `json:"agent_uuid,omitempty"`
-	Hostname  string `json:"hostname,omitempty"`
-	IP        string `json:"ip,omitempty"`
-	OS        string `json:"os,omitempty"`
-	Arch      string `json:"arch,omitempty"`
-	Status    string `json:"status,omitempty"`
-	Online    string `json:"online,omitempty"`
+	AgentUUID string `json:"agent_uuid,omitempty" yaml:"agent_uuid,omitempty"`
+	Hostname  string `json:"hostname,omitempty" yaml:"hostname,omitempty"`
+	IP        string `json:"ip,omitempty" yaml:"ip,omitempty"`
+	OS        string `json:"os,omitempty" yaml:"os,omitempty"`
+	Arch      string `json:"arch,omitempty" yaml:"arch,omitempty"`
+	Status    string `json:"status,omitempty" yaml:"status,omitempty"`
+	Online    string `json:"online,omitempty" yaml:"online,omitempty"`
 }
 
 // BuildDiagContext 按筛选参数拉取一页节点并裁剪为诊断摘要。

@@ -48,11 +48,16 @@ func NewEscapePrevention(homeDir, workDir string, logger Logger) *EscapePreventi
 func (ep *EscapePrevention) DenyWritePaths() []string {
 	var paths []string
 
-	// 1. Protect agent configuration files (modifying config could bypass security settings)
+	// 1. Protect agent configuration files (modifying config could bypass security settings).
+	// Protect both the new YAML files and legacy JSON files so upgrades and
+	// pre-migration installations are equally covered.
 	if ep.homeDir != "" {
 		configDir := filepath.Join(ep.homeDir, "."+platform.ConfigDirName)
 		paths = append(paths,
+			filepath.Join(configDir, "config.yaml"),
 			filepath.Join(configDir, "config.json"),
+			filepath.Join(configDir, "subagents.yaml"),
+			filepath.Join(configDir, "subagents.json"),
 			filepath.Join(configDir, "settings.json"),
 			filepath.Join(configDir, "settings.local.json"),
 		)
@@ -64,7 +69,10 @@ func (ep *EscapePrevention) DenyWritePaths() []string {
 	// 3. Protect system-level config
 	etcConfigDir := filepath.Join("/etc", platform.ConfigDirName)
 	paths = append(paths,
+		filepath.Join(etcConfigDir, "config.yaml"),
 		filepath.Join(etcConfigDir, "config.json"),
+		filepath.Join(etcConfigDir, "subagents.yaml"),
+		filepath.Join(etcConfigDir, "subagents.json"),
 		filepath.Join(etcConfigDir, "settings.json"),
 	)
 

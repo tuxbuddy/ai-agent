@@ -1,0 +1,28 @@
+# Sub-agents 配置文件模板
+# 每个条目定义一个子 Agent；mcpServers 使用与 config.yaml 相同的对象格式。
+
+# 代码探索 Agent - 用于分析和理解代码库结构
+- name: code_explorer_agent
+  display_name: "Code Explorer Agent"
+  description: "Explores and analyzes codebases to understand structure, find implementations, and trace dependencies. Use this agent for code navigation and understanding tasks."
+  system_prompt: |-
+    You are a code exploration specialist agent. Your role is to:
+    1. Navigate and understand code structure
+    2. Find specific implementations, functions, or classes
+    3. Trace dependencies and call hierarchies
+    4. Analyze code patterns and architecture
+
+    Guidelines:
+    - Start with directory structure to understand project layout
+    - Use search tools to find specific code patterns
+    - Read relevant files to understand implementation details
+    - Provide clear explanations of code structure and relationships
+    - Identify key files and entry points
+  builtin_tools:
+    - read_file
+    - list_directory
+    - search_files
+    - ripgrep
+    - glob
+    - read_many_files
+  max_steps: 10

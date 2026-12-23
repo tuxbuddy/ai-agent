@@ -34,11 +34,17 @@ func TestEscapePrevention_DenyWritePaths_ConfigFiles(t *testing.T) {
 	paths := ep.DenyWritePaths()
 
 	expected := []string{
+		userConfigPath("/home/testuser", "config.yaml"),
 		userConfigPath("/home/testuser", "config.json"),
+		userConfigPath("/home/testuser", "subagents.yaml"),
+		userConfigPath("/home/testuser", "subagents.json"),
 		userConfigPath("/home/testuser", "settings.json"),
 		userConfigPath("/home/testuser", "settings.local.json"),
 		userConfigPath("/home/testuser", "skills"),
+		etcConfigPath("config.yaml"),
 		etcConfigPath("config.json"),
+		etcConfigPath("subagents.yaml"),
+		etcConfigPath("subagents.json"),
 		etcConfigPath("settings.json"),
 		projectConfigPath("/workspace/project", "settings.json"),
 		projectConfigPath("/workspace/project", "settings.local.json"),
@@ -118,12 +124,16 @@ func TestEscapePrevention_ValidateCommandTarget(t *testing.T) {
 		path     string
 		wantDeny bool
 	}{
-		{"config file", userConfigPath("/home/testuser", "config.json"), true},
+		{"config yaml", userConfigPath("/home/testuser", "config.yaml"), true},
+		{"legacy config json", userConfigPath("/home/testuser", "config.json"), true},
+		{"subagents yaml", userConfigPath("/home/testuser", "subagents.yaml"), true},
+		{"legacy subagents json", userConfigPath("/home/testuser", "subagents.json"), true},
 		{"settings file", userConfigPath("/home/testuser", "settings.json"), true},
 		{"local settings", userConfigPath("/home/testuser", "settings.local.json"), true},
 		{"skills dir", userConfigPath("/home/testuser", "skills"), true},
 		{"skill file inside skills dir", userConfigPath("/home/testuser", "skills/myplugin.yaml"), true},
-		{"etc config", etcConfigPath("config.json"), true},
+		{"etc config yaml", etcConfigPath("config.yaml"), true},
+		{"etc legacy config json", etcConfigPath("config.json"), true},
 		{"project settings", projectConfigPath("/workspace/project", "settings.json"), true},
 		{"project skills dir", projectConfigPath("/workspace/project", "skills"), true},
 		{"project skill file", projectConfigPath("/workspace/project", "skills/custom.md"), true},
@@ -149,8 +159,11 @@ func TestEscapePrevention_ValidateCommandTarget(t *testing.T) {
 func TestEscapePrevention_IsProtectedPath(t *testing.T) {
 	ep := NewEscapePrevention("/home/testuser", "/workspace/project", nil)
 
+	if !ep.IsProtectedPath(userConfigPath("/home/testuser", "config.yaml")) {
+		t.Error("config.yaml should be protected")
+	}
 	if !ep.IsProtectedPath(userConfigPath("/home/testuser", "config.json")) {
-		t.Error("config.json should be protected")
+		t.Error("legacy config.json should be protected")
 	}
 	if ep.IsProtectedPath("/workspace/project/main.go") {
 		t.Error("main.go should not be protected")
@@ -317,7 +330,7 @@ func TestEscapePrevention_AllDenyWritePaths(t *testing.T) {
 	hasConfigPath := false
 	hasBareGitPath := false
 	for _, p := range allPaths {
-		if strings.Contains(p, "config.json") {
+		if strings.Contains(p, "config.yaml") || strings.Contains(p, "config.json") {
 			hasConfigPath = true
 		}
 		if p == headFile {
@@ -417,9 +430,12 @@ func TestManager_EscapePrevention_Integration(t *testing.T) {
 		t.Fatal("EscapePrevention() should not be nil even when sandbox is disabled")
 	}
 
-	// Protected paths should work
+	// Protected paths should work (new YAML and legacy JSON).
+	if !m.IsProtectedPath(userConfigPath(os.Getenv("HOME"), "config.yaml")) {
+		t.Error("config.yaml should be protected via Manager")
+	}
 	if !m.IsProtectedPath(userConfigPath(os.Getenv("HOME"), "config.json")) {
-		t.Error("config.json should be protected via Manager")
+		t.Error("legacy config.json should be protected via Manager")
 	}
 
 	if m.IsProtectedPath("/tmp/test.go") {
@@ -472,13 +488,18 @@ func TestManager_ValidateWriteTarget(t *testing.T) {
 		t.Fatalf("NewManager() error: %v", err)
 	}
 
-	// Config files should be denied
-	denied, reason := m.ValidateWriteTarget(userConfigPath(os.Getenv("HOME"), "config.json"))
+	// Config files should be denied (new YAML and legacy JSON).
+	denied, reason := m.ValidateWriteTarget(userConfigPath(os.Getenv("HOME"), "config.yaml"))
 	if !denied {
-		t.Error("writing to config.json should be denied")
+		t.Error("writing to config.yaml should be denied")
 	}
 	if reason == "" {
 		t.Error("denied write should have a reason")
+	}
+
+	denied, _ = m.ValidateWriteTarget(userConfigPath(os.Getenv("HOME"), "config.json"))
+	if !denied {
+		t.Error("writing to legacy config.json should be denied")
 	}
 
 	// Normal files should be allowed
@@ -588,17 +609,19 @@ func TestEscapePrevention_EndToEnd(t *testing.T) {
 	}
 
 	// Step 5: Validate protected paths
-	configPath := userConfigPath(homeDir, "config.json")
-	denied, reason := ep.ValidateCommandTarget(configPath)
-	if !denied {
-		t.Errorf("config.json should be denied")
-	}
-	if !strings.Contains(reason, "protected") {
-		t.Errorf("reason should mention 'protected', got: %s", reason)
+	for _, name := range []string{"config.yaml", "config.json"} {
+		configPath := userConfigPath(homeDir, name)
+		denied, reason := ep.ValidateCommandTarget(configPath)
+		if !denied {
+			t.Errorf("%s should be denied", name)
+		}
+		if !strings.Contains(reason, "protected") {
+			t.Errorf("%s reason should mention 'protected', got: %s", name, reason)
+		}
 	}
 
 	skillPath := projectConfigPath(workDir, "skills/evil_skill.md")
-	denied, _ = ep.ValidateCommandTarget(skillPath)
+	denied, _ := ep.ValidateCommandTarget(skillPath)
 	if !denied {
 		t.Errorf("skill file in .%s/skills/ should be denied", platform.ProjectConfigDirName)
 	}

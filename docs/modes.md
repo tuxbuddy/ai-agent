@@ -19,25 +19,20 @@ ai-agent 支持三种显式运行模式。模式决定三件事：**会话存储
 
 ## 配置
 
-`config.json` 新增 `mode` 段（缺省即 local，与既有配置完全兼容）：
+`config.yaml` 新增 `mode` 段（缺省即 local，与既有配置完全兼容）：
 
-```json
-{
-  "mode": {
-    "name": "managed",
-    "ai_service": {
-      "base_url": "https://ai.internal.example.com",
-      "token": "${AI_SERVICE_TOKEN}",
-      "session_prefix": "aiagent-",
-      "timeout_sec": 300
-    },
-    "manage": {
-      "base_url": "https://manage.internal.example.com",
-      "token": "${MANAGE_SERVICE_TOKEN}",
-      "timeout_sec": 30
-    }
-  }
-}
+```yaml
+mode:
+  name: managed
+  ai_service:
+    base_url: "https://ai.internal.example.com"
+    token: "${AI_SERVICE_TOKEN}"
+    session_prefix: "aiagent-"
+    timeout_sec: 300
+  manage:
+    base_url: "https://manage.internal.example.com"
+    token: "${MANAGE_SERVICE_TOKEN}"
+    timeout_sec: 30
 ```
 
 环境变量覆盖（优先于配置文件，灰度不改文件）：
