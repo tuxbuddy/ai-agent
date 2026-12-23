@@ -11,19 +11,19 @@ import (
 
 // ServerConfig represents configuration for an MCP server
 type ServerConfig struct {
-	Name        string            `json:"name"`
-	Type        TransportType     `json:"type"`        // "stdio", "sse", or "http"
-	Command     string            `json:"command,omitempty"`
-	Args        []string          `json:"args,omitempty"`
-	Env         map[string]string `json:"env,omitempty"`
-	URL         string            `json:"url,omitempty"`
-	Headers     map[string]string `json:"headers,omitempty"`
-	Disabled    bool              `json:"disabled,omitempty"`
+	Name     string            `json:"name" yaml:"name"`
+	Type     TransportType     `json:"type" yaml:"type"` // "stdio", "sse", or "http"
+	Command  string            `json:"command,omitempty" yaml:"command,omitempty"`
+	Args     []string          `json:"args,omitempty" yaml:"args,omitempty"`
+	Env      map[string]string `json:"env,omitempty" yaml:"env,omitempty"`
+	URL      string            `json:"url,omitempty" yaml:"url,omitempty"`
+	Headers  map[string]string `json:"headers,omitempty" yaml:"headers,omitempty"`
+	Disabled bool              `json:"disabled,omitempty" yaml:"disabled,omitempty"`
 }
 
 // MCPConfig represents the complete MCP configuration
 type MCPConfig struct {
-	Servers []ServerConfig `json:"servers"`
+	Servers []ServerConfig `json:"servers" yaml:"servers"`
 }
 
 // DefaultConfigPath returns the default path for the MCP configuration file
@@ -32,7 +32,7 @@ func DefaultConfigPath() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("failed to get home directory: %w", err)
 	}
-	
+
 	return filepath.Join(home, "."+platform.ConfigDirName, "mcp.json"), nil
 }
 
@@ -48,12 +48,12 @@ func LoadConfig(path string) (*MCPConfig, error) {
 		}
 		return nil, fmt.Errorf("failed to read config file: %w", err)
 	}
-	
+
 	var config MCPConfig
 	if err := json.Unmarshal(data, &config); err != nil {
 		return nil, fmt.Errorf("failed to parse config file: %w", err)
 	}
-	
+
 	return &config, nil
 }
 
@@ -64,16 +64,16 @@ func (c *MCPConfig) SaveConfig(path string) error {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return fmt.Errorf("failed to create config directory: %w", err)
 	}
-	
+
 	data, err := json.MarshalIndent(c, "", "  ")
 	if err != nil {
 		return fmt.Errorf("failed to marshal config: %w", err)
 	}
-	
+
 	if err := os.WriteFile(path, data, 0644); err != nil {
 		return fmt.Errorf("failed to write config file: %w", err)
 	}
-	
+
 	return nil
 }
 
@@ -119,6 +119,6 @@ func CreateClient(config ServerConfig) (*Client, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to create transport: %w", err)
 	}
-	
+
 	return NewClient(transport), nil
 }

@@ -162,7 +162,6 @@ func TestDetectOSVersion(t *testing.T) {
 	t.Logf("Detected OS version: %s", version)
 }
 
-
 func TestFormatEnvironmentPrompt_Ubuntu(t *testing.T) {
 	env := &EnvironmentInfo{
 		OS:           "linux",
@@ -227,7 +226,7 @@ func TestAgentConfig_GetEnvironmentInfo(t *testing.T) {
 func TestLoadConfig_PopulatesEnvironmentInfo(t *testing.T) {
 	// Create temp config file
 	tmpDir := t.TempDir()
-	configPath := tmpDir + "/config.json"
+	configPath := tmpDir + "/config.yaml"
 
 	config := DefaultConfig()
 	if err := config.SaveConfig(configPath); err != nil {

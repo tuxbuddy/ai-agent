@@ -9,15 +9,17 @@ import (
 	"github.com/tuxbuddy/ai-agent/internal/platform"
 )
 
-// Config 是 config.json 中 `mode` 段的形态（issue #3）：
+// Config 是 config.yaml 中 `mode` 段的形态（issue #3）：
 //
-//	{
-//	  "mode": {
-//	    "name": "managed",
-//	    "ai_service": { "base_url": "http://ai.internal:8080", "token": "...", "session_prefix": "aiagent-" },
-//	    "manage":     { "base_url": "http://manage.internal:8081", "token": "..." }
-//	  }
-//	}
+//	mode:
+//	  name: managed
+//	  ai_service:
+//	    base_url: "http://ai.internal:8080"
+//	    token: "..."
+//	    session_prefix: "aiagent-"
+//	  manage:
+//	    base_url: "http://manage.internal:8081"
+//	    token: "..."
 //
 // 所有字段都可用环境变量覆盖（灰度不改配置文件）：
 //
@@ -29,39 +31,39 @@ import (
 //	MANAGE_SERVICE_TOKEN     → Manage.Token
 type Config struct {
 	// Name 模式名：local（默认）/ managed / hybrid。
-	Name string `json:"name,omitempty"`
+	Name string `json:"name,omitempty" yaml:"name,omitempty"`
 
 	// AIService ai-service 接入配置（managed 模式必填 base_url；token 为 JWT）。
-	AIService AIServiceConfig `json:"ai_service,omitempty"`
+	AIService AIServiceConfig `json:"ai_service,omitempty" yaml:"ai_service,omitempty"`
 
 	// Manage manage-service 接入配置（managed/hybrid 的主机资产工具需要；
 	// token 为 /api/v1/auth/login 颁发的 JWT 用户 token）。
-	Manage ManageConfig `json:"manage,omitempty"`
+	Manage ManageConfig `json:"manage,omitempty" yaml:"manage,omitempty"`
 }
 
 // AIServiceConfig ai-service（远端会话 + 服务端模型）接入配置。
 type AIServiceConfig struct {
 	// BaseURL 形如 https://ai.example.com；接口前缀 /api/v2/ai 由客户端补齐。
-	BaseURL string `json:"base_url,omitempty"`
+	BaseURL string `json:"base_url,omitempty" yaml:"base_url,omitempty"`
 	// Token JWT；经 Authorization: Bearer 发送（对齐 ai-service JWTFilter 提取顺序
 	// 中的 Authorization 头）。
-	Token string `json:"token,omitempty"`
+	Token string `json:"token,omitempty" yaml:"token,omitempty"`
 	// SessionPrefix 本地生成远端会话 ID 时使用的前缀（便于在 ai-service
 	// 侧按来源区分会话）；空串表示不设前缀。
-	SessionPrefix string `json:"session_prefix,omitempty"`
+	SessionPrefix string `json:"session_prefix,omitempty" yaml:"session_prefix,omitempty"`
 	// TimeoutSec 单请求（含 SSE 整条流）的默认超时秒数；<=0 用 DefaultTimeoutSec。
-	TimeoutSec int `json:"timeout_sec,omitempty"`
+	TimeoutSec int `json:"timeout_sec,omitempty" yaml:"timeout_sec,omitempty"`
 }
 
 // ManageConfig manage-service（主机资产）接入配置。
 type ManageConfig struct {
 	// BaseURL 形如 https://manage.example.com；接口前缀 /api/v1 由客户端补齐。
-	BaseURL string `json:"base_url,omitempty"`
+	BaseURL string `json:"base_url,omitempty" yaml:"base_url,omitempty"`
 	// Token JWT 用户 token（/api/v1/auth/login 颁发）。企业内网部署时由
 	// 运维定期轮换；本客户端不做自动登录（避免在 agent 侧保管管理员口令）。
-	Token string `json:"token,omitempty"`
+	Token string `json:"token,omitempty" yaml:"token,omitempty"`
 	// TimeoutSec 单请求超时秒数；<=0 用 DefaultTimeoutSec。
-	TimeoutSec int `json:"timeout_sec,omitempty"`
+	TimeoutSec int `json:"timeout_sec,omitempty" yaml:"timeout_sec,omitempty"`
 }
 
 // DefaultTimeoutSec 是远端客户端的默认请求超时（SSE 长流按整体上限计）。

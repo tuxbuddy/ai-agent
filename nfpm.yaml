@@ -20,13 +20,13 @@ license: GPL-2.0
 contents:
   - src: bin/ai-agent
     dst: /usr/bin/ai-agent
-  - src: configs/ai_agent/config.json
-    dst: /usr/share/ai_agent/config.json.template
+  - src: etc/ai_agent/config.yaml
+    dst: /usr/share/ai_agent/config.yaml.template
     type: config
-  - src: configs/ai_agent/subagents.json
-    dst: /usr/share/ai_agent/subagents.json.template
+  - src: etc/ai_agent/subagents.yaml
+    dst: /usr/share/ai_agent/subagents.yaml.template
     type: config
-  - src: configs/ai_agent/skills/
+  - src: etc/ai_agent/skills/
     dst: /usr/share/ai_agent/skills
     type: tree
 

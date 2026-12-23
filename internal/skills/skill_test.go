@@ -302,7 +302,7 @@ func TestGetBuiltinSkills(t *testing.T) {
 	// As of the v2.0.2 reorganization we stopped shipping any skills inside
 	// the Go binary. All default skills (skill-creator, code-reviewer,
 	// git-expert, debug-assistant, security-healthcheck, ...) now live under
-	// configs/ai_agent/skills/ and are installed by the RPM to
+	// etc/ai_agent/skills/ and are installed by the RPM to
 	// /usr/share/ai_agent/skills/, i.e. they are loaded via LoadSystem
 	// rather than LoadBuiltin.
 	//
@@ -316,7 +316,7 @@ func TestGetBuiltinSkills(t *testing.T) {
 		}
 		t.Errorf("Expected no compiled-in builtin skills, got: %v. "+
 			"If you need to ship a new default skill, prefer adding it under "+
-			"configs/ai_agent/skills/<name>/SKILL.md so that it is installed "+
+			"etc/ai_agent/skills/<name>/SKILL.md so that it is installed "+
 			"to /usr/share/ai_agent/skills/ and can be overridden per-user.",
 			names)
 	}

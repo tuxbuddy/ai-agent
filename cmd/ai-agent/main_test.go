@@ -1,7 +1,11 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
+
+	"github.com/tuxbuddy/ai-agent/internal/platform"
 )
 
 func TestHandleDeprecatedCommand(t *testing.T) {
@@ -93,13 +97,38 @@ func TestHandleDeprecatedCommand(t *testing.T) {
 }
 
 func TestGetDefaultConfigPath(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+
 	path := getDefaultConfigPath()
-	if path == "" {
-		t.Error("getDefaultConfigPath() returned empty string")
+	want := filepath.Join(home, "."+platform.ConfigDirName, "config.yaml")
+	if path != want {
+		t.Errorf("getDefaultConfigPath() = %q, want %q", path, want)
 	}
-	// Should contain "config.json"
-	if len(path) < len("config.json") {
-		t.Errorf("getDefaultConfigPath() returned too short path: %s", path)
+}
+
+func TestGetDefaultConfigPath_LegacyJSONFallback(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	dir := filepath.Join(home, "."+platform.ConfigDirName)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	legacyPath := filepath.Join(dir, "config.json")
+	if err := os.WriteFile(legacyPath, []byte(`{"active_provider":"deepseek"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := getDefaultConfigPath(); got != legacyPath {
+		t.Errorf("legacy fallback path = %q, want %q", got, legacyPath)
+	}
+
+	yamlPath := filepath.Join(dir, "config.yaml")
+	if err := os.WriteFile(yamlPath, []byte("active_provider: deepseek\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := getDefaultConfigPath(); got != yamlPath {
+		t.Errorf("yaml-preferred path = %q, want %q", got, yamlPath)
 	}
 }
 

@@ -386,7 +386,7 @@ func TestSaveConfigWithMCPServers(t *testing.T) {
 func TestAgentConfigMCPServersFormat(t *testing.T) {
 	t.Run("load real config file", func(t *testing.T) {
 		// Test loading the actual config file to ensure it works
-		cfg, err := LoadConfig("/etc/ai_agent/config.json")
+		cfg, err := LoadConfig("/etc/ai_agent/config.yaml")
 		if err != nil {
 			t.Logf("Skipping real config test: %v", err)
 			return

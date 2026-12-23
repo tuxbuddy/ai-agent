@@ -27,7 +27,7 @@
 在范围内：
 
 - `ai-agent` 二进制及 `cmd/`、`internal/`、`pkg/` 下全部代码
-- `configs/` 下随发行版附带的沙箱与权限配置
+- `etc/` 下随发行版附带的沙箱与权限配置
 - `Makefile`、`scripts/` 下的构建与打包脚本
 
 不在范围内：
@@ -39,6 +39,6 @@
 
 部署与使用时请务必：
 
-- 勿将真实 API Key 提交到版本库；`~/.ai_agent/config.json` 与 `.env` 应仅保存在本机；
+- 勿将真实 API Key 提交到版本库；`~/.ai_agent/config.yaml`（含 legacy `config.json`）与 `.env` 应仅保存在本机；
 - 在启用沙箱与权限确认的前提下运行 Agent，避免在无隔离环境中执行不可信任务；
 - 定期更新依赖并关注本仓库安全相关公告。

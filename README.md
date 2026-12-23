@@ -36,7 +36,7 @@ orchestrate sub-agents and skills.
 
 ### 运行模式（issue #3）
 
-`ai-agent` 支持三种显式运行模式，由 `config.json` 的 `mode` 段（或环境
+`ai-agent` 支持三种显式运行模式，由 `config.yaml` 的 `mode` 段（或环境
 变量 `AI_AGENT_MODE`）选择：
 
 - **local**（默认）— 独立运行，诊断本机，模型直连，本地会话。行为与
@@ -78,7 +78,7 @@ CONTRIBUTING.md / CHANGELOG.md / CODE_OF_CONDUCT.md
 cmd/            entrypoints (ai-agent terminal)
 internal/       agent, llm, mcp, sandbox, shell, skills, ui, tools, ...
 pkg/            reusable libraries (logger, ...)
-configs/        config templates and shipped skills
+etc/            config templates and shipped skills
 ```
 
 ## Quick start
@@ -96,21 +96,26 @@ make build
 make build-release        # produces bin/ai-agent
 make build-linux          # alias of build-release
 
-# Run with the agent enabled (creates ~/.ai_agent/config.json on first run)
+# Run with the agent enabled (creates ~/.ai_agent/config.yaml on first run)
 make run-agent
 ```
 
-On first launch, edit `~/.ai_agent/config.json` and fill in your LLM API key.
+On first launch, edit `~/.ai_agent/config.yaml` and fill in your LLM API key
+(existing `~/.ai_agent/config.json` files remain readable for backward
+compatibility).
 
 ## Configuration
 
-Config templates live under `configs/`:
+Config templates live under `etc/ai_agent/`:
 
-- `configs/ai_agent/config.json`     – LLM / agent / UI settings
-- `configs/ai_agent/subagents.json`  – sub-agent definitions
-- `configs/ai_agent/skills/`         – built-in skills
+- `etc/ai_agent/config.yaml`     – LLM / agent / UI settings
+- `etc/ai_agent/subagents.yaml`  – sub-agent definitions
+- `etc/ai_agent/skills/`         – built-in skills
 
-Don't commit real API keys – `.env` and any populated `config.json` are git-ignored.
+`config.yaml` / `subagents.yaml` use YAML; `${VAR}` placeholders (e.g.
+`${DEEPSEEK_API_KEY}`) are expanded at load time by oekit configuration
+loading. Don't commit real API keys – `.env` and any populated
+`config.yaml`/`config.json` are git-ignored.
 
 ## Development
 

@@ -11,9 +11,9 @@ import (
 	"github.com/tuxbuddy/ai-agent/internal/config"
 )
 
-// loadTestConfig loads config from /etc/ai_agent/config.json
+// loadTestConfig loads config from /etc/ai_agent/config.yaml
 func loadTestConfig() (*config.AgentConfig, error) {
-	configPath := "/etc/ai_agent/config.json"
+	configPath := "/etc/ai_agent/config.yaml"
 	return config.LoadConfig(configPath)
 }
 

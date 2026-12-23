@@ -15,36 +15,36 @@ import (
 // ExecResult 单目标执行结果。
 type ExecResult struct {
 	// Target 规范化目标串（user@host:port，跳板链随池键记录）。
-	Target string `json:"target"`
+	Target string `json:"target" yaml:"target"`
 	// Commands 实际执行的命令（审计留痕）。
-	Commands []string `json:"commands"`
+	Commands []string `json:"commands" yaml:"commands"`
 	// Output 合并的 stdout/stderr 输出（按命令分段）。
-	Output string `json:"output"`
+	Output string `json:"output" yaml:"output"`
 	// Err 执行错误（连接/会话/非零退出）；成功为空。
-	Err string `json:"err,omitempty"`
+	Err string `json:"err,omitempty" yaml:"err,omitempty"`
 	// ExitCode 退出码；-1 = 未能取到（连接失败/超时）。
-	ExitCode int `json:"exit_code"`
+	ExitCode int `json:"exit_code" yaml:"exit_code"`
 	// DurationMs 该目标全部命令的墙钟耗时。
-	DurationMs int64 `json:"duration_ms"`
+	DurationMs int64 `json:"duration_ms" yaml:"duration_ms"`
 	// Reused 连接是否命中池复用（诊断报告可观测复用收益）。
-	Reused bool `json:"reused"`
+	Reused bool `json:"reused" yaml:"reused"`
 }
 
 // BatchSummary 多主机批诊断汇总（issue #4 验收第 1 条：一次会话内对
 // 多个节点发起诊断并汇总）。
 type BatchSummary struct {
 	// TotalTargets / Succeeded / Failed 目标计数。
-	TotalTargets int `json:"total_targets"`
-	Succeeded    int `json:"succeeded"`
-	Failed       int `json:"failed"`
+	TotalTargets int `json:"total_targets" yaml:"total_targets"`
+	Succeeded    int `json:"succeeded" yaml:"succeeded"`
+	Failed       int `json:"failed" yaml:"failed"`
 	// ReusedConns 命中连接复用的目标数（对照 DialCount 观察复用收益）。
-	ReusedConns int `json:"reused_conns"`
+	ReusedConns int `json:"reused_conns" yaml:"reused_conns"`
 	// ElapsedMs 整批墙钟耗时。
-	ElapsedMs int64 `json:"elapsed_ms"`
+	ElapsedMs int64 `json:"elapsed_ms" yaml:"elapsed_ms"`
 	// Concurrency 本次批次并发上限。
-	Concurrency int `json:"concurrency"`
+	Concurrency int `json:"concurrency" yaml:"concurrency"`
 	// Results 按目标顺序排列的结果（与入参 targets 一一对应）。
-	Results []ExecResult `json:"results"`
+	Results []ExecResult `json:"results" yaml:"results"`
 }
 
 // RunDiagnosticBatch 对多目标执行只读命令批（bounded 并发）。

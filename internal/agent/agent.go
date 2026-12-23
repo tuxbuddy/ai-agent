@@ -61,7 +61,7 @@ type SmartOpsAgent struct {
 	// and a concurrent reload from the UI / config-page.
 	configMu        sync.RWMutex
 	config          *config.AgentConfig
-	configPath      string // path to config.json
+	configPath      string // path to config.yaml (or legacy config.json)
 	toolRegistry    *tools.Registry
 	mcpManager      *mcp.MCPManager
 	subAgentManager *subagent.Manager
@@ -113,8 +113,8 @@ func (a *SmartOpsAgent) setConfig(cfg *config.AgentConfig) {
 // initContext holds shared state during agent initialization.
 type initContext struct {
 	cfg           *config.AgentConfig
-	configPath    string // path to config.json
-	subagentsPath string // path to subagents.json
+	configPath    string // path to config.yaml (or legacy config.json)
+	subagentsPath string // path to subagents.yaml (or legacy subagents.json)
 	projectRoot   string // project root directory for skills
 	warnings      []InitWarning
 }

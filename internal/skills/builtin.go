@@ -4,8 +4,8 @@ package skills
 //
 // Historically a handful of generic skills (skill-creator / code-reviewer /
 // git-expert / debug-assistant) were hard-coded in this file. They are now
-// shipped as real SKILL.md bundles under configs/<config_dir>/skills/
-// (configs/ai_agent/skills/), installed by the RPM into
+// shipped as real SKILL.md bundles under etc/<config_dir>/skills/
+// (etc/ai_agent/skills/), installed by the RPM into
 // /usr/share/<config_dir>/skills/ and loaded by the `system` tier of the
 // skill loader (internal/skills/loader.go: LoadSystem).
 //
@@ -15,7 +15,7 @@ package skills
 //
 // If you need a skill to live inside the binary itself — e.g. for offline
 // deployments where /usr/share cannot be written — re-add it here. Otherwise
-// prefer adding a new directory under configs/<config_dir>/skills/<name>/.
+// prefer adding a new directory under etc/<config_dir>/skills/<name>/.
 func GetBuiltinSkills() []*Skill {
 	return nil
 }

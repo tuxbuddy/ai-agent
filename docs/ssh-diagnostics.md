@@ -1,25 +1,23 @@
 # 多主机终端与故障诊断（issue #4）
 
-`config.json` 的 `ssh` 段启用多主机诊断能力（缺省关闭，行为与未引入该
+`config.yaml` 的 `ssh` 段启用多主机诊断能力（缺省关闭，行为与未引入该
 能力前完全一致）：
 
-```json
-{
-  "ssh": {
-    "enabled": true,
-    "user": "root",
-    "private_key_path": "~/.ssh/id_ed25519",
-    "host_key": {
-      "known_hosts_files": ["~/.ssh/known_hosts"],
-      "pinned_fingerprints": ["SHA256:AAAA..."],
-      "accept_new_host_keys": false
-    },
-    "idle_ttl_sec": 120,
-    "connect_timeout_sec": 10,
-    "command_timeout_sec": 30,
-    "concurrency": 4
-  }
-}
+```yaml
+ssh:
+  enabled: true
+  user: root
+  private_key_path: "~/.ssh/id_ed25519"
+  host_key:
+    known_hosts_files:
+      - "~/.ssh/known_hosts"
+    pinned_fingerprints:
+      - "SHA256:AAAA..."
+    accept_new_host_keys: false
+  idle_ttl_sec: 120
+  connect_timeout_sec: 10
+  command_timeout_sec: 30
+  concurrency: 4
 ```
 
 ## 启用后注册的工具

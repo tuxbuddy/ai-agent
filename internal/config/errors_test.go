@@ -22,8 +22,8 @@ func TestNewAPIKeyMissingError(t *testing.T) {
 	}
 
 	// Check that suggestion contains config file path
-	if !strings.Contains(err.Suggestion, "config.json") {
-		t.Errorf("Suggestion should contain 'config.json', got: %s", err.Suggestion)
+	if !strings.Contains(err.Suggestion, "config.yaml") {
+		t.Errorf("Suggestion should contain 'config.yaml', got: %s", err.Suggestion)
 	}
 }
 
@@ -168,4 +168,3 @@ func TestConfigError_GetUserFriendlyMessage(t *testing.T) {
 		t.Errorf("Message should contain suggestion")
 	}
 }
-

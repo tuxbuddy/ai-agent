@@ -28,15 +28,14 @@ func TestSandboxConfig_AllowUnsandboxedDefault(t *testing.T) {
 
 func TestSandboxConfig_AllowUnsandboxedFromConfigFile(t *testing.T) {
 	dir := t.TempDir()
-	path := filepath.Join(dir, "config.json")
-	content := `{
-		"active_provider": "deepseek",
-		"sandbox": {
-			"mode": "enabled",
-			"allow_unsandboxed": false,
-			"exempt_commands": ["sudo journalctl"]
-		}
-	}`
+	path := filepath.Join(dir, "config.yaml")
+	content := `active_provider: deepseek
+sandbox:
+  mode: enabled
+  allow_unsandboxed: false
+  exempt_commands:
+    - "sudo journalctl"
+`
 	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		t.Fatalf("write config: %v", err)
 	}
@@ -55,10 +54,11 @@ func TestSandboxConfig_AllowUnsandboxedFromConfigFile(t *testing.T) {
 	}
 
 	// 开启绕过开关也能被正确解析（fail-open 是显式行为）。
-	content = `{
-		"active_provider": "deepseek",
-		"sandbox": {"mode": "auto", "allow_unsandboxed": true}
-	}`
+	content = `active_provider: deepseek
+sandbox:
+  mode: auto
+  allow_unsandboxed: true
+`
 	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		t.Fatalf("write config: %v", err)
 	}

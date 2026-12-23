@@ -20,16 +20,27 @@ import (
 // Version is set at build time via ldflags from VERSION file
 var Version = "dev"
 
-// getDefaultConfigPath returns the default config path based on platform
-// Config is stored in ~/.<ConfigDirName>/config.json (user home directory)
-// This avoids permission issues with /etc/ directory
+// getDefaultConfigPath returns the default config path based on platform.
+// Config is stored in ~/.<ConfigDirName>/config.yaml (user home directory);
+// this avoids permission issues with /etc/ directory. When the YAML file does
+// not exist but a legacy config.json does, the legacy path is returned so
+// existing installations keep working.
 func getDefaultConfigPath() string {
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
 		// Fallback to /etc if home dir is not available
-		return filepath.Join("/etc", platform.ConfigDirName, "config.json")
+		return filepath.Join("/etc", platform.ConfigDirName, "config.yaml")
 	}
-	return filepath.Join(homeDir, "."+platform.ConfigDirName, "config.json")
+	dir := filepath.Join(homeDir, "."+platform.ConfigDirName)
+	yamlPath := filepath.Join(dir, "config.yaml")
+	if _, err := os.Stat(yamlPath); err == nil {
+		return yamlPath
+	}
+	legacyPath := filepath.Join(dir, "config.json")
+	if _, err := os.Stat(legacyPath); err == nil {
+		return legacyPath
+	}
+	return yamlPath
 }
 
 // printHelp prints the help message
