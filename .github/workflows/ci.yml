@@ -30,6 +30,30 @@ jobs:
         run: go vet ./...
       - name: go test
         run: go test ./... -count=1
+      # 只在 Linux 项跑一次格式门禁（gofmt 结果与平台无关，三系统重复跑浪费）。
+      - name: gofmt (read-only)
+        if: runner.os == 'Linux'
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "::error::以下文件未格式化（gofmt -w 可修）:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+  # go test -race 门禁（issue #15）：只跑核心并发敏感包，控制时长；
+  # 全量 -race 由三系统矩阵的 go test 覆盖不到的面在这里兜住。
+  race:
+    name: Race (core packages)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: go test -race (config/mcp/mode/tools/llm/session)
+        run: go test -race ./internal/config/ ./internal/mcp/ ./internal/mode/ ./internal/tools/ ./internal/llm/ ./internal/session/ -count=1
 
   # GOOS=darwin 交叉编译门（issue #5）：在 Linux runner 上以 darwin
   # 目标编译 + vet（含测试文件类型检查），即使没有 macOS runner 也能
