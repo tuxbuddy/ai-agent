@@ -71,6 +71,14 @@ func (b *BwrapBackend) BwrapPath() string {
 // It translates SandboxPolicy into bwrap command-line arguments,
 // including seccomp BPF filter passed via --seccomp FD.
 func (b *BwrapBackend) WrapCommand(cmd *exec.Cmd, policy *SandboxPolicy) error {
+	// Fail-closed：没有可执行路径的 bwrap 后端绝不能继续——此前空路径会把
+	// cmd.Path 置空，得到难懂的 "exec: no command"（issue #12 的 CI 回归即
+	// 由此暴露）。生产路径经 selectBackend/DetectBwrap 解析出真实路径，
+	// 这里防御的是手搓或未配置的后端实例。
+	if b.bwrapPath == "" {
+		return fmt.Errorf("bwrap path not configured (backend unavailable)")
+	}
+
 	// Ensure AI_TMPDIR（EnvPrefix 驱动） is visible inside the sandbox on the non-ClearEnv
 	// path. On the ClearEnv path it is set via --setenv inside buildBwrapArgs,
 	// but when bwrap is older than 0.5.0 we rely on cmd.Env being inherited.

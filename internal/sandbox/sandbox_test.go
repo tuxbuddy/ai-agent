@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -1239,6 +1240,13 @@ func TestManager_Close(t *testing.T) {
 // by the ActionFallbackBackend confirmation choice: execution routes to the
 // override backend and Backend() reports it, while the manager's active
 // backend stays untouched.
+//
+// 平台语义分叉（CI 回归教训，issue #12）：生产路径从不使用零值后端
+// （selectBackend 用 DetectBwrap 解析出的路径构造，且经 caps.BwrapAvailable
+// 门控）；这里用 NewBwrapBackendWithSharedTmp("", "") 模拟「备用后端在当前
+// 平台不可用」。Linux 真实实现的 WrapCommand 会把 cmd.Path 换成 bwrap 路径，
+// 空路径必须 fail-closed 报错（绝不能静默降级为裸执行）；darwin 桩的
+// WrapCommand 是 no-op，命令直接执行成功。
 func TestProcessSetBackendOverride(t *testing.T) {
 	cfg := &Config{Mode: "disabled"}
 	mgr, err := NewManager(nil, cfg)
@@ -1247,23 +1255,38 @@ func TestProcessSetBackendOverride(t *testing.T) {
 	}
 	defer mgr.Close()
 
+	fb := NewBwrapBackendWithSharedTmp("", "")
 	proc := mgr.NewProcess(context.Background(), PolicyStandard(t.TempDir(), nil), "echo", "override_ok")
-	proc.SetBackend(&BwrapBackend{})
+	proc.SetBackend(fb)
 
+	// ① 覆盖路由断言（跨平台一致）。
 	if got := proc.Backend(); got != BackendBwrap {
 		t.Errorf("proc.Backend() = %q after SetBackend, want %q", got, BackendBwrap)
 	}
-	// The override must not leak into the manager.
-	if mgr.ActiveBackend() == BackendBwrap && cfg.Mode == "disabled" {
-		t.Error("SetBackend mutated the manager's active backend")
+	// The override must not leak into the manager (disabled mode → none).
+	if got := mgr.ActiveBackend(); got != BackendNone {
+		t.Errorf("SetBackend mutated the manager's active backend: %q (disabled mode)", got)
 	}
 
+	// ② 执行语义断言（按平台分叉，见函数注释）。
 	out, err := proc.CombinedOutput()
-	if err != nil {
-		t.Fatalf("execution with override backend failed: %v", err)
-	}
-	if !strings.Contains(string(out), "override_ok") {
-		t.Errorf("output = %q, want containing %q", out, "override_ok")
+	if runtime.GOOS == "linux" {
+		// 不可用的 bwrap 后端（空路径）必须 fail-closed，且错误可读
+		// （WrapCommand 空路径守卫），而不是 exec: no command。
+		if err == nil {
+			t.Fatalf("unusable override backend must fail closed on linux, got success: %q", out)
+		}
+		if !strings.Contains(err.Error(), "bwrap") {
+			t.Errorf("expected bwrap-specific error for unconfigured backend, got: %v", err)
+		}
+	} else {
+		// darwin 等非 Linux 平台：桩不包装命令，直接执行成功。
+		if err != nil {
+			t.Fatalf("execution with override backend failed: %v", err)
+		}
+		if !strings.Contains(string(out), "override_ok") {
+			t.Errorf("output = %q, want containing %q", out, "override_ok")
+		}
 	}
 }
 
