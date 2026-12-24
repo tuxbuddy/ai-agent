@@ -7,6 +7,17 @@ import (
 	"time"
 )
 
+// 计时断言约定（issue #14）：真实子进程的墙钟耗时受 CI runner 负载影响
+// 很大（实测 sleep 3 在高负载下能跑到 >4s），因此这里只做两类断言：
+//
+//  1. 语义性下界 —— sleep/超时不可能早于其固有时长完成（负载只会让
+//     它更慢，不会更快），下界断言稳定；
+//  2. 宽松上界 —— 仅用于把测试运行时间兜在「远小于自然完成时长」的
+//     量级，并留出足够调度抖动余量（精确的行为断言由 err/输出内容承
+//     担，与墙钟无关）。
+//
+// 不要再收紧这些上界；新增用例优先靠错误信息/输出内容断言。
+
 // TestCommandExecTool_Timeout tests command timeout functionality
 func TestCommandExecTool_Timeout(t *testing.T) {
 	tool := CommandExecTool()
@@ -27,7 +38,8 @@ func TestCommandExecTool_Timeout(t *testing.T) {
 			},
 			expectTimeout: false,
 			expectError:   false,
-			maxDuration:   2 * time.Second,
+			// echo 的成功与否由 err/输出断言决定，不做墙钟断言
+			// （CI 高负载下进程拉起本身就可能超过 2s）。
 		},
 		// Note: we deliberately do NOT test "hits the default timeout" here —
 		// the default is 120s (Phase 6), so doing so
@@ -42,7 +54,10 @@ func TestCommandExecTool_Timeout(t *testing.T) {
 			expectTimeout: true,
 			expectError:   true,
 			minDuration:   1 * time.Second,
-			maxDuration:   3 * time.Second,
+			// 上界=命令自然完成时长(5s)：超时+杀进程/reap 在正常负载下远
+			// 早于它；即便抖到超过 5s，sleep 会自然结束并走 success 路径，
+			// 由 expectTimeout/expectError 断言兜住（issue #14）。
+			maxDuration: 5 * time.Second,
 		},
 		{
 			name: "Custom timeout allows longer execution",
@@ -53,7 +68,11 @@ func TestCommandExecTool_Timeout(t *testing.T) {
 			expectTimeout: false,
 			expectError:   false,
 			minDuration:   3 * time.Second,
-			maxDuration:   4 * time.Second,
+			// 上界放宽到自定义超时(10s)：高负载下 sleep 3 实测可达 ~5s，
+			// 原先 4s 的紧上界在 CI 上随机红（issue #14）。语义断言由
+			// expectError=false 承担：若 timeout 参数被错误提前生效，
+			// 这里会返回 timeout 错误。
+			maxDuration: 10 * time.Second,
 		},
 		{
 			name: "Timeout capped at the hard maximum",
@@ -63,7 +82,7 @@ func TestCommandExecTool_Timeout(t *testing.T) {
 			},
 			expectTimeout: false,
 			expectError:   false,
-			maxDuration:   2 * time.Second, // Echo is fast
+			// clamp 行为与墙钟无关，交给 err/输出断言。
 		},
 	}
 
@@ -90,15 +109,16 @@ func TestCommandExecTool_Timeout(t *testing.T) {
 				}
 			}
 
-			// Check duration bounds
+			// Check duration bounds (see conventions above — 下界语义性、
+			// 上界宽松兜底，精确行为不依赖墙钟)
 			if tt.minDuration > 0 && duration < tt.minDuration {
 				t.Errorf("Command completed too quickly: %v < %v", duration, tt.minDuration)
 			}
 			if tt.maxDuration > 0 && duration > tt.maxDuration {
-				t.Errorf("Command took too long: %v > %v", duration, tt.maxDuration)
+				t.Errorf("Command exceeded sanity bound: %v > %v (see issue #14 conventions)", duration, tt.maxDuration)
 			}
 
-			// For successful commands, check result (except sleep which has no output)
+			// For successful commands, check result (sleep which has no output)
 			if !tt.expectError && !strings.Contains(tt.params["command"].(string), "sleep") && result == "" {
 				t.Error("Expected non-empty result for successful command")
 			}
@@ -134,9 +154,14 @@ func TestCommandExecTool_ContextCancellation(t *testing.T) {
 		t.Error("Expected error from context cancellation")
 	}
 
-	// Should complete close to 1 second (when context was cancelled)
-	if duration < 900*time.Millisecond || duration > 1500*time.Millisecond {
-		t.Errorf("Expected duration around 1s, got: %v", duration)
+	// 下界（语义性）：cancel 定时器在 1s 才触发，返回不可能早于它。
+	// 上界（宽松）：远小于 sleep 10 的自然完成时长即可——只要 err != nil
+	// 就证明走了取消路径，精确耗时随 CI 负载波动，不设紧上界（issue #14）。
+	if duration < 900*time.Millisecond {
+		t.Errorf("Returned before the 1s cancel timer: %v", duration)
+	}
+	if duration > 9*time.Second {
+		t.Errorf("Cancellation took close to the command's natural 10s completion: %v", duration)
 	}
 
 	t.Logf("Command cancelled after %v", duration)
@@ -200,16 +225,14 @@ func TestCommandExecTool_QuickCommands(t *testing.T) {
 			result, err := tool.Handler(ctx, params)
 			duration := time.Since(start)
 
+			// 功能断言只看 err 与输出内容；不做墙钟断言——高负载下
+			// `which sh` 实测可超过 3.8s（issue #14），原先 2s 上界在
+			// CI 上随机红。耗时仅记录便于观察。
 			if err != nil {
 				t.Errorf("Command failed: %v", err)
 			}
 			if result == "" {
 				t.Error("Expected non-empty result")
-			}
-
-			// All these commands should complete within 2 seconds
-			if duration > 2*time.Second {
-				t.Errorf("Command took too long: %v", duration)
 			}
 
 			t.Logf("Command: %s, Duration: %v, Result length: %d", tt.command, duration, len(result))
