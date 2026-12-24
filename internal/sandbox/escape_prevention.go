@@ -58,6 +58,8 @@ func (ep *EscapePrevention) DenyWritePaths() []string {
 			filepath.Join(configDir, "config.json"),
 			filepath.Join(configDir, "subagents.yaml"),
 			filepath.Join(configDir, "subagents.json"),
+			filepath.Join(configDir, "mcp.yaml"),
+			filepath.Join(configDir, "mcp.json"),
 			filepath.Join(configDir, "settings.json"),
 			filepath.Join(configDir, "settings.local.json"),
 		)
@@ -73,6 +75,8 @@ func (ep *EscapePrevention) DenyWritePaths() []string {
 		filepath.Join(etcConfigDir, "config.json"),
 		filepath.Join(etcConfigDir, "subagents.yaml"),
 		filepath.Join(etcConfigDir, "subagents.json"),
+		filepath.Join(etcConfigDir, "mcp.yaml"),
+		filepath.Join(etcConfigDir, "mcp.json"),
 		filepath.Join(etcConfigDir, "settings.json"),
 	)
 

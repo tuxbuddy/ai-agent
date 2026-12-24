@@ -1,12 +1,13 @@
 package mcp
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 
+	ekitconfig "github.com/oekit/core/config"
 	"github.com/tuxbuddy/ai-agent/internal/platform"
+	"gopkg.in/yaml.v3"
 )
 
 // ServerConfig represents configuration for an MCP server
@@ -26,38 +27,50 @@ type MCPConfig struct {
 	Servers []ServerConfig `json:"servers" yaml:"servers"`
 }
 
-// DefaultConfigPath returns the default path for the MCP configuration file
+// DefaultConfigPath returns the default path for the MCP configuration file.
+// New installs use ~/.<ConfigDirName>/mcp.yaml; legacy ~/.<ConfigDirName>/mcp.json
+// is still picked up when mcp.yaml does not exist.
 func DefaultConfigPath() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", fmt.Errorf("failed to get home directory: %w", err)
 	}
 
-	return filepath.Join(home, "."+platform.ConfigDirName, "mcp.json"), nil
+	dir := filepath.Join(home, "."+platform.ConfigDirName)
+	yamlPath := filepath.Join(dir, "mcp.yaml")
+	if _, statErr := os.Stat(yamlPath); statErr == nil {
+		return yamlPath, nil
+	}
+	jsonPath := filepath.Join(dir, "mcp.json")
+	if _, statErr := os.Stat(jsonPath); statErr == nil {
+		return jsonPath, nil
+	}
+	return yamlPath, nil
 }
 
-// LoadConfig loads the MCP configuration from a file
+// LoadConfig loads the MCP configuration from a YAML file (JSON is a YAML
+// subset, so legacy mcp.json files remain readable). Missing files return an
+// empty config.
 func LoadConfig(path string) (*MCPConfig, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
+	if _, err := os.Stat(path); err != nil {
 		if os.IsNotExist(err) {
-			// Return default empty config if file doesn't exist
-			return &MCPConfig{
-				Servers: []ServerConfig{},
-			}, nil
+			return &MCPConfig{Servers: []ServerConfig{}}, nil
 		}
 		return nil, fmt.Errorf("failed to read config file: %w", err)
 	}
 
 	var config MCPConfig
-	if err := json.Unmarshal(data, &config); err != nil {
+	if err := ekitconfig.LoadFile(path, &config); err != nil {
 		return nil, fmt.Errorf("failed to parse config file: %w", err)
+	}
+	if config.Servers == nil {
+		config.Servers = []ServerConfig{}
 	}
 
 	return &config, nil
 }
 
-// SaveConfig saves the MCP configuration to a file
+// SaveConfig saves the MCP configuration to a file in YAML format.
 func (c *MCPConfig) SaveConfig(path string) error {
 	// Create directory if it doesn't exist
 	dir := filepath.Dir(path)
@@ -65,7 +78,7 @@ func (c *MCPConfig) SaveConfig(path string) error {
 		return fmt.Errorf("failed to create config directory: %w", err)
 	}
 
-	data, err := json.MarshalIndent(c, "", "  ")
+	data, err := yaml.Marshal(c)
 	if err != nil {
 		return fmt.Errorf("failed to marshal config: %w", err)
 	}
