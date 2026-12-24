@@ -31,17 +31,31 @@ func newManageTestServer(t *testing.T, wantAuth string, agents []Node) *httptest
 				}
 				filtered = append(filtered, a)
 			}
-			// 简化分页：page/page_size 直接切片。
+			// 真实服务端分页：page/page_size 切片（issue #13 的缺页场景
+			// 依赖这一点——过滤只发生在客户端，服务端只认识 status/keyword）。
+			page := 1
+			pageSize := 50
+			_, _ = fmt.Sscanf(r.URL.Query().Get("page"), "%d", &page)
+			_, _ = fmt.Sscanf(r.URL.Query().Get("page_size"), "%d", &pageSize)
+			start := (page - 1) * pageSize
+			if start > len(filtered) {
+				start = len(filtered)
+			}
+			end := start + pageSize
+			if end > len(filtered) {
+				end = len(filtered)
+			}
+			view := filtered[start:end]
 			fmt.Fprintf(w, `{"code":0,"message":"ok","data":{"list":[`)
-			for i, a := range filtered {
+			for i, a := range view {
 				if i > 0 {
 					fmt.Fprint(w, ",")
 				}
 				b, _ := json.Marshal(a)
 				_, _ = w.Write(b)
 			}
-			fmt.Fprintf(w, `],"total":%d,"page":%s,"page_size":%s}}`,
-				len(filtered), r.URL.Query().Get("page"), r.URL.Query().Get("page_size"))
+			fmt.Fprintf(w, `],"total":%d,"page":%d,"page_size":%d}}`,
+				len(filtered), page, pageSize)
 		case strings.HasPrefix(r.URL.Path, "/api/v1/agents/") && r.Method == http.MethodGet:
 			var id uint64
 			_, _ = fmt.Sscanf(r.URL.Path, "/api/v1/agents/%d", &id)
@@ -112,6 +126,102 @@ func TestListNodes(t *testing.T) {
 	}
 	if len(page.Nodes) != 1 || page.Nodes[0].Hostname != "web-01" {
 		t.Errorf("关键字过滤结果 = %+v", page.Nodes)
+	}
+}
+
+// TestListNodesFilteredPaginationAcrossPages 覆盖 issue #13 的缺页场景：
+// 服务端真实分页（page_size=2）下，project 过滤的匹配节点分布在服务端
+// 第 2、3 页，ListNodes 必须拉全量过滤后再按请求页切片，Total 为过滤
+// 后的匹配总数，且按页迭代能拿全所有匹配节点。
+func TestListNodesFilteredPaginationAcrossPages(t *testing.T) {
+	// 6 个节点，page_size=2 → 服务端 3 页；project=100 的节点（web-01、
+	// db-01、web-02）分别落在服务端第 1、2、3 页。
+	agents := append(sampleAgents(),
+		Node{ID: 4, AgentUUID: "u4", Hostname: "web-02", IP: "10.1.1.4", Status: "active", ProjectID: 100, ClusterID: 12},
+		Node{ID: 5, AgentUUID: "u5", Hostname: "cache-02", IP: "10.1.1.5", Status: "active", ProjectID: 200, ClusterID: 11},
+		Node{ID: 6, AgentUUID: "u6", Hostname: "db-02", IP: "10.1.1.6", Status: "active", ProjectID: 300, ClusterID: 10},
+	)
+	srv := newManageTestServer(t, "mtok", agents)
+	defer srv.Close()
+
+	client, err := NewManageClient(ManageConfig{BaseURL: srv.URL, Token: "mtok"}, testGuard())
+	if err != nil {
+		t.Fatalf("NewManageClient: %v", err)
+	}
+
+	// 请求过滤后的第 2 页（page_size=2）：3 个匹配 → 第 2 页只剩 web-02。
+	page, err := client.ListNodes(context.Background(), ListNodesParams{Page: 2, PageSize: 2, ProjectID: 100})
+	if err != nil {
+		t.Fatalf("ListNodes(project, page=2): %v", err)
+	}
+	if !page.Filtered {
+		t.Error("过滤场景 Filtered 应为 true")
+	}
+	if page.Total != 3 {
+		t.Errorf("过滤后 Total = %d，期望匹配总数 3", page.Total)
+	}
+	if len(page.Nodes) != 1 || page.Nodes[0].Hostname != "web-02" {
+		t.Errorf("过滤后第 2 页 = %+v，期望 [web-02]", page.Nodes)
+	}
+
+	// 按页迭代过滤结果，必须拿到全部 3 个匹配节点且无重复。
+	seen := map[string]bool{}
+	for p := 1; ; p++ {
+		page, err := client.ListNodes(context.Background(), ListNodesParams{Page: p, PageSize: 2, ProjectID: 100})
+		if err != nil {
+			t.Fatalf("ListNodes(project, page=%d): %v", p, err)
+		}
+		for _, n := range page.Nodes {
+			if seen[n.Hostname] {
+				t.Errorf("节点 %s 在不同页重复出现", n.Hostname)
+			}
+			seen[n.Hostname] = true
+		}
+		if int64(p*2) >= page.Total {
+			break
+		}
+	}
+	if len(seen) != 3 {
+		t.Errorf("按页迭代只拿到 %d 个匹配节点: %v，期望 3 个（web-01/db-01/web-02）", len(seen), seen)
+	}
+
+	// 越界页返回空切片而非报错。
+	page, err = client.ListNodes(context.Background(), ListNodesParams{Page: 9, PageSize: 2, ProjectID: 100})
+	if err != nil {
+		t.Fatalf("ListNodes(project, page=9): %v", err)
+	}
+	if len(page.Nodes) != 0 || page.Total != 3 {
+		t.Errorf("越界页 = %+v，期望空节点且 Total=3", page)
+	}
+}
+
+// TestBuildDiagContextFilterPullsAllPages 验证过滤场景下诊断上下文拉全量
+// 匹配节点（issue #13：原先只调一次 ListNodes，单页之外的匹配节点全部丢失）。
+func TestBuildDiagContextFilterPullsAllPages(t *testing.T) {
+	// page_size=2 时 project=100 的匹配节点分布在服务端 3 页里。
+	agents := append(sampleAgents(),
+		Node{ID: 4, AgentUUID: "u4", Hostname: "web-02", IP: "10.1.1.4", OSName: "Debian", OSVersionID: "12",
+			Status: "active", ProjectID: 100, ClusterID: 12},
+	)
+	srv := newManageTestServer(t, "", agents)
+	defer srv.Close()
+	client, err := NewManageClient(ManageConfig{BaseURL: srv.URL}, testGuard())
+	if err != nil {
+		t.Fatalf("NewManageClient: %v", err)
+	}
+
+	dc, err := client.BuildDiagContext(context.Background(), ListNodesParams{PageSize: 2, ProjectID: 100})
+	if err != nil {
+		t.Fatalf("BuildDiagContext(project, page_size=2): %v", err)
+	}
+	if len(dc.Nodes) != 3 {
+		t.Fatalf("诊断上下文节点数 = %d，期望跨页全量 3 个: %+v", len(dc.Nodes), dc.Nodes)
+	}
+	want := map[string]bool{"web-01": true, "db-01": true, "web-02": true}
+	for _, n := range dc.Nodes {
+		if !want[n.Hostname] {
+			t.Errorf("诊断上下文出现非匹配节点 %s", n.Hostname)
+		}
 	}
 }
 
