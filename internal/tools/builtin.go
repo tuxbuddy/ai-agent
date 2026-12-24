@@ -509,8 +509,30 @@ func execWithSandbox(ctx context.Context, mgr *sandbox.Manager, command, workDir
 		return proc3.CombinedOutputString()
 
 	case sandbox.ActionFallbackBackend:
-		// TODO: implement backend fallback in future iteration
-		return sandbox.FormatViolationForLLM(violation, sandbox.ActionCancel), nil
+		// Re-run the command under the alternative backend (issue #12). The
+		// action is only offered when HasFallbackBackend() is true, so a nil
+		// fallback here is unexpected; treat it as a cancellation to keep
+		// confirmation-menu semantics and execution behavior consistent.
+		fallback := mgr.FallbackBackend()
+		if fallback == nil {
+			audit.LogUserAction(command, "fallback_unavailable", violation.Detail)
+			return sandbox.FormatViolationForLLM(violation, sandbox.ActionCancel), nil
+		}
+		procFB := mgr.NewProcess(ctx, policy, "sh", "-c", command)
+		procFB.SetBackend(fallback)
+		if workDir != "" {
+			procFB.SetDir(workDir)
+		}
+		outputFB, errFB := procFB.CombinedOutputString()
+		if errFB != nil {
+			audit.LogExec(fallback.Type(), policy.Name, command, workDir, "error", errFB.Error())
+			if ctx.Err() == context.DeadlineExceeded {
+				return "", fmt.Errorf("command timeout after %d seconds\nOutput: %s", timeout, outputFB)
+			}
+			return "", fmt.Errorf("command failed under fallback backend %s: %w\nOutput: %s", fallback.Type(), errFB, outputFB)
+		}
+		audit.LogExec(fallback.Type(), policy.Name, command, workDir, "success", "")
+		return outputFB, nil
 
 	default:
 		return "", fmt.Errorf("unknown sandbox action: %d", action)

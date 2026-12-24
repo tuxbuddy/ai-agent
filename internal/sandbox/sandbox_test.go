@@ -1230,3 +1230,75 @@ func TestManager_Close(t *testing.T) {
 		t.Errorf("Close with audit error: %v", err)
 	}
 }
+
+// ============================================================
+// Fallback Backend Tests (issue #12)
+// ============================================================
+
+// TestProcessSetBackendOverride verifies the per-process backend override used
+// by the ActionFallbackBackend confirmation choice: execution routes to the
+// override backend and Backend() reports it, while the manager's active
+// backend stays untouched.
+func TestProcessSetBackendOverride(t *testing.T) {
+	cfg := &Config{Mode: "disabled"}
+	mgr, err := NewManager(nil, cfg)
+	if err != nil {
+		t.Fatalf("NewManager: %v", err)
+	}
+	defer mgr.Close()
+
+	proc := mgr.NewProcess(context.Background(), PolicyStandard(t.TempDir(), nil), "echo", "override_ok")
+	proc.SetBackend(&BwrapBackend{})
+
+	if got := proc.Backend(); got != BackendBwrap {
+		t.Errorf("proc.Backend() = %q after SetBackend, want %q", got, BackendBwrap)
+	}
+	// The override must not leak into the manager.
+	if mgr.ActiveBackend() == BackendBwrap && cfg.Mode == "disabled" {
+		t.Error("SetBackend mutated the manager's active backend")
+	}
+
+	out, err := proc.CombinedOutput()
+	if err != nil {
+		t.Fatalf("execution with override backend failed: %v", err)
+	}
+	if !strings.Contains(string(out), "override_ok") {
+		t.Errorf("output = %q, want containing %q", out, "override_ok")
+	}
+}
+
+// TestProcessBackendWithoutOverride verifies that without an explicit override
+// a process keeps using the manager's active backend (regression guard for
+// the override path added in issue #12).
+func TestProcessBackendWithoutOverride(t *testing.T) {
+	cfg := &Config{Mode: "disabled"}
+	mgr, err := NewManager(nil, cfg)
+	if err != nil {
+		t.Fatalf("NewManager: %v", err)
+	}
+	defer mgr.Close()
+
+	proc := mgr.NewProcess(context.Background(), PolicyStandard(t.TempDir(), nil), "echo", "no_override")
+	if got, want := proc.Backend(), mgr.ActiveBackend(); got != want {
+		t.Errorf("proc.Backend() = %q, want manager active backend %q", got, want)
+	}
+}
+
+// TestManagerFallbackBackendWithoutBwrap verifies FallbackBackend stays nil
+// when no fallback exists (manager without an active FS backend), mirroring
+// HasFallbackBackend so the confirmation menu and execution path agree.
+func TestManagerFallbackBackendWithoutBwrap(t *testing.T) {
+	cfg := &Config{Mode: "disabled"}
+	mgr, err := NewManager(nil, cfg)
+	if err != nil {
+		t.Fatalf("NewManager: %v", err)
+	}
+	defer mgr.Close()
+
+	if mgr.HasFallbackBackend() {
+		t.Skip("this platform reports a fallback backend; nil-case cannot be exercised here")
+	}
+	if got := mgr.FallbackBackend(); got != nil {
+		t.Errorf("FallbackBackend() = %v, want nil when HasFallbackBackend() is false", got)
+	}
+}

@@ -408,6 +408,22 @@ func (m *Manager) HasFallbackBackend() bool {
 	}
 }
 
+// FallbackBackend returns the alternative backend that can take over when the
+// active one fails to initialise (issue #12), or nil when no fallback exists.
+// This is the backend executed when the user accepts the
+// ActionFallbackBackend choice in a violation confirmation — currently the
+// only fallback path is Landlock → bwrap, mirroring HasFallbackBackend.
+func (m *Manager) FallbackBackend() SandboxBackend {
+	if !m.HasFallbackBackend() {
+		return nil
+	}
+	bwrapPath := m.config.BwrapPath
+	if bwrapPath == "" && m.sysCaps != nil {
+		bwrapPath = m.sysCaps.BwrapPath
+	}
+	return NewBwrapBackendWithSharedTmp(bwrapPath, m.effectiveSharedTmpDir())
+}
+
 // IsCommandExempt checks if a command is exempt from sandboxing.
 //
 // Matching is performed on the full command name, not a bare string prefix:

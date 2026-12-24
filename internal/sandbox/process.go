@@ -16,6 +16,12 @@ type Process struct {
 	cmd     *exec.Cmd
 	policy  *SandboxPolicy
 	manager *Manager
+	// backendOverride, when non-nil, forces this process to execute under the
+	// given backend instead of the manager's active one. It is used by the
+	// sandbox violation confirmation flow to honor the user's
+	// ActionFallbackBackend choice without mutating shared manager state
+	// (issue #12).
+	backendOverride SandboxBackend
 	// policyPipeRead is the parent's read end of the policy pipe passed to the
 	// sandbox-apply child via ExtraFiles. The child receives a dup'd copy at
 	// Start time, so the parent must close its own reference once the child has
@@ -67,6 +73,22 @@ func (m *Manager) NewProcess(
 	}
 }
 
+// SetBackend forces this process to execute under the given backend,
+// overriding the manager's active backend for this execution only (issue #12).
+// The override does not affect any other process or concurrent executions.
+func (p *Process) SetBackend(b SandboxBackend) {
+	p.backendOverride = b
+}
+
+// backend returns the backend this process will run under: the explicit
+// override when set, otherwise the manager's active backend.
+func (p *Process) backend() SandboxBackend {
+	if p.backendOverride != nil {
+		return p.backendOverride
+	}
+	return p.manager.backend
+}
+
 // SetDir sets the working directory.
 func (p *Process) SetDir(dir string) {
 	p.cmd.Dir = dir
@@ -94,6 +116,9 @@ func (p *Process) Command() string {
 
 // Backend returns the backend type used.
 func (p *Process) Backend() BackendType {
+	if p.backendOverride != nil {
+		return p.backendOverride.Type()
+	}
 	return p.manager.ActiveBackend()
 }
 
@@ -105,7 +130,7 @@ func (p *Process) PolicyName() string {
 // CombinedOutput executes the command in the sandbox and returns combined output.
 // Routes to the appropriate backend automatically.
 func (p *Process) CombinedOutput() ([]byte, error) {
-	backend := p.manager.backend
+	backend := p.backend()
 
 	switch {
 	case backend != nil && backend.Type() == BackendLandlock:
@@ -129,7 +154,7 @@ func (p *Process) CombinedOutputString() (string, error) {
 
 // Start starts the sandboxed process without waiting.
 func (p *Process) Start() error {
-	backend := p.manager.backend
+	backend := p.backend()
 
 	switch {
 	case backend != nil && backend.Type() == BackendBwrap:
@@ -240,7 +265,7 @@ func (p *Process) closePolicyPipe() {
 
 // execWithBwrap wraps the command with bwrap.
 func (p *Process) execWithBwrap() ([]byte, error) {
-	bwrapBackend := p.manager.backend.(*BwrapBackend)
+	bwrapBackend := p.backend().(*BwrapBackend)
 
 	if err := bwrapBackend.WrapCommand(p.cmd, p.policy); err != nil {
 		return nil, fmt.Errorf("bwrap wrap: %w", err)
