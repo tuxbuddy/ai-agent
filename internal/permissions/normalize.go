@@ -328,7 +328,6 @@ func StripXargsPrefix(command string) (string, bool) {
 	return joinCommandParts(parts[i:]), true
 }
 
-
 // persisted as `Bash(<base>:*)` when the user clicks [a]lways in a
 // confirmation. It shares the normalization with the rule engine so the
 // persisted rule matches the exact same commands the user was intending.

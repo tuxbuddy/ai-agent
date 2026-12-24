@@ -28,9 +28,9 @@ func SetLogger(l *logger.Logger) {
 type SkillFrontmatter struct {
 	Name        string `yaml:"name"`
 	Description string `yaml:"description"`
-	Type        string `yaml:"type,omitempty"`        // "always", "manual", "requested"
-	License     string `yaml:"license,omitempty"`     // Optional license info
-	Tools       string `yaml:"tools,omitempty"`       // Comma-separated tool names
+	Type        string `yaml:"type,omitempty"`    // "always", "manual", "requested"
+	License     string `yaml:"license,omitempty"` // Optional license info
+	Tools       string `yaml:"tools,omitempty"`   // Comma-separated tool names
 }
 
 // Loader handles loading skills from various sources
@@ -50,10 +50,10 @@ func NewLoader(manager *Manager, projectRoot string) *Loader {
 // LoadAll loads skills from all sources in priority order (lowest -> highest).
 // Later sources override earlier ones for skills with the same name.
 //
-//	1. builtin  - compiled into the binary
-//	2. system   - shipped with the package, /usr/share/<config_dir>/skills/
-//	3. user     - per-user customisations, ~/.<config_dir>/skills/
-//	4. project  - per-project, <project_root>/.<project_config_dir>/skills/
+//  1. builtin  - compiled into the binary
+//  2. system   - shipped with the package, /usr/share/<config_dir>/skills/
+//  3. user     - per-user customisations, ~/.<config_dir>/skills/
+//  4. project  - per-project, <project_root>/.<project_config_dir>/skills/
 func (l *Loader) LoadAll() error {
 	// 1. Load built-in skills first
 	if err := l.LoadBuiltin(); err != nil {

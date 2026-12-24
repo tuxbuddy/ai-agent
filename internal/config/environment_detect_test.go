@@ -8,10 +8,10 @@ import "testing"
 
 func TestSplitProcLine(t *testing.T) {
 	cases := []struct {
-		in      string
-		wantK   string
-		wantV   string
-		wantOK  bool
+		in     string
+		wantK  string
+		wantV  string
+		wantOK bool
 	}{
 		{"model name : Intel(R) Core(TM) i7", "model name", "Intel(R) Core(TM) i7", true},
 		{"MemTotal:       16318040 kB", "MemTotal", "16318040 kB", true},

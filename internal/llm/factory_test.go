@@ -8,11 +8,11 @@ import (
 
 func TestNewClientFromConfig(t *testing.T) {
 	tests := []struct {
-		name           string
-		provider       config.ProviderType
-		cfg            *config.LLMConfig
-		wantErr        bool
-		wantToolCall   bool // expected UsePromptBasedTools = !wantToolCall
+		name         string
+		provider     config.ProviderType
+		cfg          *config.LLMConfig
+		wantErr      bool
+		wantToolCall bool // expected UsePromptBasedTools = !wantToolCall
 	}{
 		{
 			name:     "nil config",

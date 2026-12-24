@@ -665,7 +665,7 @@ func TestEtcdKeywordNotInServiceList(t *testing.T) {
 	// "etcd" is not in the hardcoded service keywords list
 	// So analyzeMessageCategories returns nil → search all categories
 	cats := loader.analyzeMessageCategories("etcd 配置文件在哪")
-	
+
 	// Check: the word "配置" matches path keywords ("配置" → CategoryPath)
 	// and possibly nothing else if "etcd" isn't a keyword
 	// The important thing is that GetRelevant will still find the etcd memory

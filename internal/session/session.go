@@ -58,11 +58,11 @@ type Session struct {
 
 // SessionSummary represents a brief summary of a session for listing.
 type SessionSummary struct {
-	ID        string    `json:"id"`
-	Title     string    `json:"title"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
-	MessageCount int    `json:"message_count"`
+	ID           string    `json:"id"`
+	Title        string    `json:"title"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+	MessageCount int       `json:"message_count"`
 }
 
 // SessionIndex holds the index of all sessions.

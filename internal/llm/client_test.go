@@ -10,15 +10,15 @@ func TestSanitizeHistory_RemovesIncompleteToolCalls(t *testing.T) {
 	// Create history with incomplete tool call
 	history := []Content{
 		{
-			Role: "user",
+			Role:  "user",
 			Parts: []Part{{Text: "Hello"}},
 		},
 		{
-			Role: "model",
+			Role:  "model",
 			Parts: []Part{{Text: "Hi there!"}},
 		},
 		{
-			Role: "user",
+			Role:  "user",
 			Parts: []Part{{Text: "Run a command"}},
 		},
 		{
@@ -62,7 +62,7 @@ func TestSanitizeHistory_KeepsCompleteToolCalls(t *testing.T) {
 	// Create history with complete tool call
 	history := []Content{
 		{
-			Role: "user",
+			Role:  "user",
 			Parts: []Part{{Text: "Run ls"}},
 		},
 		{
@@ -90,7 +90,7 @@ func TestSanitizeHistory_KeepsCompleteToolCalls(t *testing.T) {
 			},
 		},
 		{
-			Role: "model",
+			Role:  "model",
 			Parts: []Part{{Text: "The directory contains file1.txt and file2.txt"}},
 		},
 	}
@@ -121,7 +121,7 @@ func TestSanitizeHistory_MultipleIncompleteToolCalls(t *testing.T) {
 	// Create history with multiple incomplete tool calls (parallel tool calls)
 	history := []Content{
 		{
-			Role: "user",
+			Role:  "user",
 			Parts: []Part{{Text: "Check files"}},
 		},
 		{

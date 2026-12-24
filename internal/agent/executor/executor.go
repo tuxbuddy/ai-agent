@@ -46,8 +46,8 @@ type Step struct {
 type StreamEventType int
 
 const (
-	StreamEventThought StreamEventType = iota
-	StreamEventThoughtChunk // Incremental thought content during LLM streaming
+	StreamEventThought      StreamEventType = iota
+	StreamEventThoughtChunk                 // Incremental thought content during LLM streaming
 	StreamEventAction
 	StreamEventObservation
 	StreamEventError

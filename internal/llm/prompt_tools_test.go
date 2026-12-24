@@ -80,12 +80,12 @@ func TestToolsToPromptEmpty(t *testing.T) {
 
 func TestParsePromptToolCalls(t *testing.T) {
 	tests := []struct {
-		name           string
-		input          string
-		expectCalls    int
-		expectText     string
-		expectError    bool
-		strictParsing  bool
+		name          string
+		input         string
+		expectCalls   int
+		expectText    string
+		expectError   bool
+		strictParsing bool
 	}{
 		{
 			name: "single tool call in code block",
@@ -132,23 +132,23 @@ func TestParsePromptToolCalls(t *testing.T) {
 			expectError: false,
 		},
 		{
-			name: "raw JSON without code block",
-			input: `Here's the result: {"tool_calls": [{"name": "test", "arguments": {}}]}`,
+			name:        "raw JSON without code block",
+			input:       `Here's the result: {"tool_calls": [{"name": "test", "arguments": {}}]}`,
 			expectCalls: 1,
 			expectText:  "Here's the result:",
 			expectError: false,
 		},
 		{
-			name: "malformed JSON with strict parsing",
-			input: "```json\n{\"tool_calls\": [invalid]}\n```",
+			name:          "malformed JSON with strict parsing",
+			input:         "```json\n{\"tool_calls\": [invalid]}\n```",
 			expectCalls:   0,
 			expectText:    "```json\n{\"tool_calls\": [invalid]}\n```",
 			expectError:   true,
 			strictParsing: true,
 		},
 		{
-			name: "malformed JSON without strict parsing",
-			input: "```json\n{\"tool_calls\": [invalid]}\n```",
+			name:          "malformed JSON without strict parsing",
+			input:         "```json\n{\"tool_calls\": [invalid]}\n```",
 			expectCalls:   0,
 			expectText:    "```json\n{\"tool_calls\": [invalid]}\n```",
 			expectError:   false,

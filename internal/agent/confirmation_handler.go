@@ -623,4 +623,3 @@ func extractToolContent(toolCall *tools.ToolCall) string {
 	}
 	return ""
 }
-

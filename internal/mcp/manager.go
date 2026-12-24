@@ -10,10 +10,10 @@ import (
 
 // Manager manages multiple MCP server connections
 type Manager struct {
-	clients   map[string]*Client
-	configs   map[string]ServerConfig
-	mu        sync.RWMutex
-	
+	clients map[string]*Client
+	configs map[string]ServerConfig
+	mu      sync.RWMutex
+
 	// Client info for initialization
 	clientInfo ImplementationInfo
 }
@@ -34,25 +34,25 @@ const MCPConnectTimeout = 3 * time.Second
 func (m *Manager) AddServer(ctx context.Context, config ServerConfig) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	
+
 	// Validate config early
 	if config.Name == "" {
 		return fmt.Errorf("missing server name")
 	}
-	
+
 	if config.Disabled {
 		return fmt.Errorf("disabled")
 	}
-	
+
 	if _, exists := m.clients[config.Name]; exists {
 		return fmt.Errorf("duplicate name")
 	}
-	
+
 	// Validate transport config
 	if config.Command == "" && config.URL == "" {
 		return fmt.Errorf("missing command or url")
 	}
-	
+
 	// Create client
 	client, err := CreateClient(config)
 	if err != nil {
@@ -146,19 +146,19 @@ func simplifyError(err error) error {
 func (m *Manager) RemoveServer(name string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	
+
 	client, exists := m.clients[name]
 	if !exists {
 		return fmt.Errorf("server %s not found", name)
 	}
-	
+
 	if err := client.Close(); err != nil {
 		return fmt.Errorf("failed to close server %s: %w", name, err)
 	}
-	
+
 	delete(m.clients, name)
 	delete(m.configs, name)
-	
+
 	return nil
 }
 
@@ -166,12 +166,12 @@ func (m *Manager) RemoveServer(name string) error {
 func (m *Manager) GetClient(name string) (*Client, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	client, exists := m.clients[name]
 	if !exists {
 		return nil, fmt.Errorf("server %s not found", name)
 	}
-	
+
 	return client, nil
 }
 
@@ -180,7 +180,7 @@ func (m *Manager) GetClient(name string) (*Client, error) {
 func (m *Manager) ListServers() []string {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	names := make([]string, 0, len(m.clients))
 	for name, client := range m.clients {
 		// Only include servers that are still connected
@@ -188,7 +188,7 @@ func (m *Manager) ListServers() []string {
 			names = append(names, name)
 		}
 	}
-	
+
 	return names
 }
 
@@ -204,17 +204,17 @@ func (m *Manager) GetAllTools(ctx context.Context) (map[string][]Tool, error) {
 		clients[name] = client
 	}
 	m.mu.RUnlock()
-	
+
 	result := make(map[string][]Tool)
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	var errs []error
-	
+
 	for name, client := range clients {
 		wg.Add(1)
 		go func(serverName string, c *Client) {
 			defer wg.Done()
-			
+
 			toolsResult, err := c.ListTools(ctx)
 			if err != nil {
 				mu.Lock()
@@ -227,15 +227,15 @@ func (m *Manager) GetAllTools(ctx context.Context) (map[string][]Tool, error) {
 				mu.Unlock()
 				return
 			}
-			
+
 			mu.Lock()
 			result[serverName] = toolsResult.Tools
 			mu.Unlock()
 		}(name, client)
 	}
-	
+
 	wg.Wait()
-	
+
 	if len(errs) > 0 {
 		// Simplify error messages
 		var simplifiedErrs []string
@@ -247,7 +247,7 @@ func (m *Manager) GetAllTools(ctx context.Context) (map[string][]Tool, error) {
 		}
 		return result, fmt.Errorf("%d servers failed", len(simplifiedErrs))
 	}
-	
+
 	return result, nil
 }
 
@@ -257,7 +257,7 @@ func (m *Manager) CallTool(ctx context.Context, serverName, toolName string, arg
 	if err != nil {
 		return nil, err
 	}
-	
+
 	return client.CallTool(ctx, toolName, arguments)
 }
 
@@ -273,17 +273,17 @@ func (m *Manager) GetAllResources(ctx context.Context) (map[string][]Resource, e
 		clients[name] = client
 	}
 	m.mu.RUnlock()
-	
+
 	result := make(map[string][]Resource)
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	var errs []error
-	
+
 	for name, client := range clients {
 		wg.Add(1)
 		go func(serverName string, c *Client) {
 			defer wg.Done()
-			
+
 			resourcesResult, err := c.ListResources(ctx)
 			if err != nil {
 				mu.Lock()
@@ -291,19 +291,19 @@ func (m *Manager) GetAllResources(ctx context.Context) (map[string][]Resource, e
 				mu.Unlock()
 				return
 			}
-			
+
 			mu.Lock()
 			result[serverName] = resourcesResult.Resources
 			mu.Unlock()
 		}(name, client)
 	}
-	
+
 	wg.Wait()
-	
+
 	if len(errs) > 0 {
 		return result, fmt.Errorf("errors listing resources: %v", errs)
 	}
-	
+
 	return result, nil
 }
 
@@ -313,7 +313,7 @@ func (m *Manager) ReadResource(ctx context.Context, serverName, uri string) (*Re
 	if err != nil {
 		return nil, err
 	}
-	
+
 	return client.ReadResource(ctx, uri)
 }
 
@@ -329,17 +329,17 @@ func (m *Manager) GetAllPrompts(ctx context.Context) (map[string][]Prompt, error
 		clients[name] = client
 	}
 	m.mu.RUnlock()
-	
+
 	result := make(map[string][]Prompt)
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	var errs []error
-	
+
 	for name, client := range clients {
 		wg.Add(1)
 		go func(serverName string, c *Client) {
 			defer wg.Done()
-			
+
 			promptsResult, err := c.ListPrompts(ctx)
 			if err != nil {
 				mu.Lock()
@@ -347,19 +347,19 @@ func (m *Manager) GetAllPrompts(ctx context.Context) (map[string][]Prompt, error
 				mu.Unlock()
 				return
 			}
-			
+
 			mu.Lock()
 			result[serverName] = promptsResult.Prompts
 			mu.Unlock()
 		}(name, client)
 	}
-	
+
 	wg.Wait()
-	
+
 	if len(errs) > 0 {
 		return result, fmt.Errorf("errors listing prompts: %v", errs)
 	}
-	
+
 	return result, nil
 }
 
@@ -369,7 +369,7 @@ func (m *Manager) GetPrompt(ctx context.Context, serverName, promptName string, 
 	if err != nil {
 		return nil, err
 	}
-	
+
 	return client.GetPrompt(ctx, promptName, arguments)
 }
 
@@ -377,42 +377,42 @@ func (m *Manager) GetPrompt(ctx context.Context, serverName, promptName string, 
 func (m *Manager) Close() error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	
+
 	var errs []error
-	
+
 	for name, client := range m.clients {
 		if err := client.Close(); err != nil {
 			errs = append(errs, fmt.Errorf("failed to close %s: %w", name, err))
 		}
 	}
-	
+
 	m.clients = make(map[string]*Client)
 	m.configs = make(map[string]ServerConfig)
-	
+
 	if len(errs) > 0 {
 		return fmt.Errorf("errors closing servers: %v", errs)
 	}
-	
+
 	return nil
 }
 
 // LoadFromConfig loads servers from a configuration
 func (m *Manager) LoadFromConfig(ctx context.Context, config *MCPConfig) error {
 	var errs []error
-	
+
 	for _, serverConfig := range config.Servers {
 		if serverConfig.Disabled {
 			continue
 		}
-		
+
 		if err := m.AddServer(ctx, serverConfig); err != nil {
 			errs = append(errs, err)
 		}
 	}
-	
+
 	if len(errs) > 0 {
 		return fmt.Errorf("errors loading servers: %v", errs)
 	}
-	
+
 	return nil
 }

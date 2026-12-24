@@ -102,7 +102,7 @@ func TestShellRule_Matches_Prefix(t *testing.T) {
 		{"git status", true},
 		{"git commit -m 'test'", true},
 		{"git push origin main", true},
-		{"gitk", false},       // not a prefix match — no space separator
+		{"gitk", false}, // not a prefix match — no space separator
 		{"svn commit", false},
 		{"", false},
 	}
@@ -308,14 +308,14 @@ func TestRuleEngine_WildcardRules(t *testing.T) {
 	})
 
 	tests := []struct {
-		command  string
-		wantBeh  PermissionBehavior
+		command string
+		wantBeh PermissionBehavior
 	}{
 		{"npm run build", BehaviorAllow},
 		{"npm run test", BehaviorAllow},
 		{"docker compose up -d", BehaviorAllow},
 		{"docker compose down", BehaviorAllow},
-		{"npm install", BehaviorAsk},       // not matched
+		{"npm install", BehaviorAsk},      // not matched
 		{"docker run hello", BehaviorAsk}, // not matched
 	}
 
@@ -665,9 +665,9 @@ func TestIsDangerousPattern(t *testing.T) {
 		{"Bash", "bash:*", true},
 		{"Bash", "git:*", false},
 		{"Bash", "docker compose:*", false},
-		{"Bash", "npm run:*", true},    // npm run can execute arbitrary scripts
-		{"Bash", "git status", false},  // exact match is fine
-		{"Edit", "/src/**", false},     // not a shell tool
+		{"Bash", "npm run:*", true},   // npm run can execute arbitrary scripts
+		{"Bash", "git status", false}, // exact match is fine
+		{"Edit", "/src/**", false},    // not a shell tool
 	}
 	for _, tt := range tests {
 		got := IsDangerousPattern(tt.tool, tt.content)
@@ -754,16 +754,16 @@ func TestIntegration_LoadSettingsAndEvaluate(t *testing.T) {
 		command string
 		want    PermissionBehavior
 	}{
-		{"git status", BehaviorAllow},          // user allow
-		{"git push origin main", BehaviorAllow},// user allow (prefix)
-		{"npm run build", BehaviorAllow},        // user allow (prefix)
-		{"npm run test", BehaviorAllow},         // user allow (prefix)
-		{"docker compose up", BehaviorAllow},    // project allow (prefix)
-		{"docker compose down", BehaviorAllow},  // project allow (prefix)
-		{"sudo apt install curl", BehaviorDeny}, // user deny
-		{"rm -rf /tmp/test", BehaviorDeny},      // project deny
+		{"git status", BehaviorAllow},             // user allow
+		{"git push origin main", BehaviorAllow},   // user allow (prefix)
+		{"npm run build", BehaviorAllow},          // user allow (prefix)
+		{"npm run test", BehaviorAllow},           // user allow (prefix)
+		{"docker compose up", BehaviorAllow},      // project allow (prefix)
+		{"docker compose down", BehaviorAllow},    // project allow (prefix)
+		{"sudo apt install curl", BehaviorDeny},   // user deny
+		{"rm -rf /tmp/test", BehaviorDeny},        // project deny
 		{"curl https://example.com", BehaviorAsk}, // no rule matches
-		{"python3 script.py", BehaviorAsk},      // no rule matches
+		{"python3 script.py", BehaviorAsk},        // no rule matches
 	}
 
 	for _, tt := range tests {

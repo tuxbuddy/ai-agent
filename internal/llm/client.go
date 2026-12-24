@@ -14,7 +14,6 @@ type Message struct {
 	ToolResults []interface{} // Tool results (for user messages with tool results)
 }
 
-
 // Client is the unified interface for all LLM providers
 type Client interface {
 	// SendMessage sends a message and returns the response
@@ -50,11 +49,11 @@ type Client interface {
 
 // BaseClient provides common functionality for all LLM clients
 type BaseClient struct {
-	config              *GenerateContentConfig
-	history             []Content
+	config               *GenerateContentConfig
+	history              []Content
 	lastPromptTokenCount int
-	metrics             *ClientMetrics
-	mu                  sync.RWMutex
+	metrics              *ClientMetrics
+	mu                   sync.RWMutex
 }
 
 // NewBaseClient creates a new base client
@@ -150,7 +149,7 @@ func (c *BaseClient) sanitizeHistory(history []Content) []Content {
 	sanitized := make([]Content, 0, len(history))
 	for _, content := range history {
 		hasIncompleteCalls := false
-		
+
 		// Check if this message contains incomplete tool calls
 		for _, part := range content.Parts {
 			if part.FunctionCall != nil && part.FunctionCall.ID != "" {
@@ -311,7 +310,7 @@ func (c *BaseClient) isThoughtPart(part *Part) bool {
 func (c *BaseClient) Close() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	
+
 	c.history = nil
 	c.config = nil
 	c.metrics = nil

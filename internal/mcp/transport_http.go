@@ -88,7 +88,7 @@ func (t *HTTPTransport) Send(ctx context.Context, message []byte) error {
 	// Set headers
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
-	
+
 	for key, value := range t.config.Headers {
 		req.Header.Set(key, value)
 	}
@@ -262,7 +262,7 @@ func (t *HTTPTransport) SendAndWait(ctx context.Context, message []byte, timeout
 	// Set headers
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
-	
+
 	for key, value := range t.config.Headers {
 		req.Header.Set(key, value)
 	}

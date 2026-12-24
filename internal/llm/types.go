@@ -57,14 +57,14 @@ type FunctionDeclaration struct {
 
 // GenerateContentConfig holds configuration for content generation
 type GenerateContentConfig struct {
-	Temperature      float64
-	TopP             float64
-	TopK             int
-	MaxTokens        int
-	StopSequences    []string
-	Tools            []Tool
+	Temperature       float64
+	TopP              float64
+	TopK              int
+	MaxTokens         int
+	StopSequences     []string
+	Tools             []Tool
 	SystemInstruction string
-	AbortSignal      context.Context
+	AbortSignal       context.Context
 }
 
 // GenerateContentResponse represents the response from the LLM
@@ -76,9 +76,9 @@ type GenerateContentResponse struct {
 
 // Candidate represents a response candidate
 type Candidate struct {
-	Content      Content
-	FinishReason FinishReason
-	Index        int
+	Content       Content
+	FinishReason  FinishReason
+	Index         int
 	SafetyRatings []SafetyRating
 }
 
@@ -86,12 +86,12 @@ type Candidate struct {
 type FinishReason string
 
 const (
-	FinishReasonStop               FinishReason = "STOP"
-	FinishReasonMaxTokens          FinishReason = "MAX_TOKENS"
-	FinishReasonSafety             FinishReason = "SAFETY"
-	FinishReasonRecitation         FinishReason = "RECITATION"
+	FinishReasonStop                  FinishReason = "STOP"
+	FinishReasonMaxTokens             FinishReason = "MAX_TOKENS"
+	FinishReasonSafety                FinishReason = "SAFETY"
+	FinishReasonRecitation            FinishReason = "RECITATION"
 	FinishReasonMalformedFunctionCall FinishReason = "MALFORMED_FUNCTION_CALL"
-	FinishReasonOther              FinishReason = "OTHER"
+	FinishReasonOther                 FinishReason = "OTHER"
 )
 
 // SafetyRating represents a safety rating
@@ -190,8 +190,8 @@ func (e *InvalidStreamError) Error() string {
 type InvalidStreamType string
 
 const (
-	InvalidStreamNoFinishReason       InvalidStreamType = "NO_FINISH_REASON"
-	InvalidStreamNoResponseText       InvalidStreamType = "NO_RESPONSE_TEXT"
+	InvalidStreamNoFinishReason        InvalidStreamType = "NO_FINISH_REASON"
+	InvalidStreamNoResponseText        InvalidStreamType = "NO_RESPONSE_TEXT"
 	InvalidStreamMalformedFunctionCall InvalidStreamType = "MALFORMED_FUNCTION_CALL"
 )
 
@@ -205,30 +205,30 @@ type SendMessageParams struct {
 
 // TokenLimits defines token limits for different models
 var TokenLimits = map[string]int{
-	"gpt-4":                     8192,
-	"gpt-4-32k":                 32768,
-	"gpt-4-turbo":               128000,
-	"gpt-3.5-turbo":             4096,
-	"gpt-3.5-turbo-16k":         16384,
-	"claude-3-opus":             200000,
-	"claude-3-sonnet":           200000,
-	"claude-3-haiku":            200000,
-	"claude-3-5-sonnet":         200000,
-	"gemini-1.5-pro":            2097152,
-	"gemini-1.5-flash":          1048576,
-	"gemini-2.0-flash":          1048576,
-	"glm-4.6":                   131072, // GLM-4.6 supports 128K output
-	"glm-4.5":                   131072,
-	"glm-4.5-air":               131072,
-	"glm-4.5-x":                 131072,
-	"glm-4.5-airx":              131072,
-	"glm-4.5-flash":             131072,
-	"glm-4-plus":                131072,
-	"glm-4-air-250414":          131072,
-	"glm-4-airx":                131072,
-	"glm-4-flashx":              131072,
-	"glm-4-flashx-250414":       131072,
-	"default":                   8192,
+	"gpt-4":               8192,
+	"gpt-4-32k":           32768,
+	"gpt-4-turbo":         128000,
+	"gpt-3.5-turbo":       4096,
+	"gpt-3.5-turbo-16k":   16384,
+	"claude-3-opus":       200000,
+	"claude-3-sonnet":     200000,
+	"claude-3-haiku":      200000,
+	"claude-3-5-sonnet":   200000,
+	"gemini-1.5-pro":      2097152,
+	"gemini-1.5-flash":    1048576,
+	"gemini-2.0-flash":    1048576,
+	"glm-4.6":             131072, // GLM-4.6 supports 128K output
+	"glm-4.5":             131072,
+	"glm-4.5-air":         131072,
+	"glm-4.5-x":           131072,
+	"glm-4.5-airx":        131072,
+	"glm-4.5-flash":       131072,
+	"glm-4-plus":          131072,
+	"glm-4-air-250414":    131072,
+	"glm-4-airx":          131072,
+	"glm-4-flashx":        131072,
+	"glm-4-flashx-250414": 131072,
+	"default":             8192,
 }
 
 // GetTokenLimit returns the token limit for a model
@@ -241,11 +241,11 @@ func GetTokenLimit(model string) int {
 
 // RetryMetrics tracks retry statistics
 type RetryMetrics struct {
-	TotalAttempts    int
+	TotalAttempts     int
 	SuccessfulRetries int
-	FailedRetries    int
-	LastRetryTime    time.Time
-	LastError        error
+	FailedRetries     int
+	LastRetryTime     time.Time
+	LastError         error
 }
 
 // ClientMetrics tracks client usage metrics

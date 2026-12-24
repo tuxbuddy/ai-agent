@@ -351,9 +351,9 @@ func TestSensitiveFilter_Sanitize(t *testing.T) {
 	filter := NewSensitiveFilter()
 
 	tests := []struct {
-		name          string
-		input         string
-		notContain    string // the sanitized result should NOT contain this original secret value
+		name       string
+		input      string
+		notContain string // the sanitized result should NOT contain this original secret value
 	}{
 		{
 			name:       "sanitize password",
