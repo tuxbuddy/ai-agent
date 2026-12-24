@@ -1,9 +1,11 @@
 package mcp
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	ekitconfig "github.com/oekit/core/config"
 	"github.com/tuxbuddy/ai-agent/internal/platform"
@@ -70,7 +72,11 @@ func LoadConfig(path string) (*MCPConfig, error) {
 	return &config, nil
 }
 
-// SaveConfig saves the MCP configuration to a file in YAML format.
+// SaveConfig saves the MCP configuration to a file, choosing the serialization
+// format by extension: .json writes JSON, .yaml/.yml (and anything else) writes
+// YAML (issue #16 — 此前无论扩展名都写 YAML，mcp.json 会得到扩展名与内容不一致
+// 的文件；Load 按 YAML 解析本就兼容 JSON 子集，两种格式均可回读；legacy
+// mcp.json 用户重新保存后仍是合法 JSON).
 func (c *MCPConfig) SaveConfig(path string) error {
 	// Create directory if it doesn't exist
 	dir := filepath.Dir(path)
@@ -78,9 +84,20 @@ func (c *MCPConfig) SaveConfig(path string) error {
 		return fmt.Errorf("failed to create config directory: %w", err)
 	}
 
-	data, err := yaml.Marshal(c)
-	if err != nil {
-		return fmt.Errorf("failed to marshal config: %w", err)
+	var data []byte
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".json":
+		b, err := json.MarshalIndent(c, "", "  ")
+		if err != nil {
+			return fmt.Errorf("failed to marshal config: %w", err)
+		}
+		data = append(b, '\n')
+	default:
+		b, err := yaml.Marshal(c)
+		if err != nil {
+			return fmt.Errorf("failed to marshal config: %w", err)
+		}
+		data = b
 	}
 
 	if err := os.WriteFile(path, data, 0644); err != nil {

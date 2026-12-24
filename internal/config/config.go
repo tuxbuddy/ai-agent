@@ -731,7 +731,10 @@ func LoadConfig(path string) (*AgentConfig, error) {
 	return &config, nil
 }
 
-// SaveConfig saves configuration to a file in YAML format.
+// SaveConfig saves configuration to a file, choosing the serialization format
+// by extension: .json writes JSON, .yaml/.yml (and anything else) writes YAML
+// (issue #16 — 此前无论扩展名都写 YAML，config.json 会得到扩展名与内容不一致
+// 的文件；LoadConfig 按 YAML 解析本就兼容 JSON 子集，两种格式均可回读).
 func (c *AgentConfig) SaveConfig(path string) error {
 	// Create directory if it doesn't exist
 	dir := filepath.Dir(path)
@@ -739,17 +742,28 @@ func (c *AgentConfig) SaveConfig(path string) error {
 		return fmt.Errorf("failed to create config directory: %w", err)
 	}
 
-	var buf bytes.Buffer
-	enc := yaml.NewEncoder(&buf)
-	enc.SetIndent(2)
-	if err := enc.Encode(c); err != nil {
-		return fmt.Errorf("failed to marshal config: %w", err)
-	}
-	if err := enc.Close(); err != nil {
-		return fmt.Errorf("failed to marshal config: %w", err)
+	var data []byte
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".json":
+		b, err := json.MarshalIndent(c, "", "  ")
+		if err != nil {
+			return fmt.Errorf("failed to marshal config: %w", err)
+		}
+		data = b
+	default:
+		var buf bytes.Buffer
+		enc := yaml.NewEncoder(&buf)
+		enc.SetIndent(2)
+		if err := enc.Encode(c); err != nil {
+			return fmt.Errorf("failed to marshal config: %w", err)
+		}
+		if err := enc.Close(); err != nil {
+			return fmt.Errorf("failed to marshal config: %w", err)
+		}
+		data = buf.Bytes()
 	}
 
-	if err := os.WriteFile(path, buf.Bytes(), 0644); err != nil {
+	if err := os.WriteFile(path, data, 0644); err != nil {
 		return fmt.Errorf("failed to write config file: %w", err)
 	}
 

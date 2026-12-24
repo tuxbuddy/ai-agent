@@ -1,6 +1,7 @@
 package config
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -529,5 +530,56 @@ func TestGetDefaultSubAgentsConfigPath_LegacyFallback(t *testing.T) {
 	}
 	if got := GetDefaultSubAgentsConfigPath(); got != yamlPath {
 		t.Errorf("yaml-preferred path = %q, want %q", got, yamlPath)
+	}
+}
+
+// TestAgentConfig_SaveConfigJSONExtensionWritesJSON 覆盖 issue #16：
+// SaveConfig 对 .json 路径必须写 JSON 内容（此前无论扩展名都写 YAML）。
+func TestAgentConfig_SaveConfigJSONExtensionWritesJSON(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.ActiveProvider = "deepseek"
+	cfg.Providers = map[ProviderType]LLMConfig{
+		"deepseek": {APIKey: "sk-test", BaseURL: "https://api.example.com", Model: "m"},
+	}
+
+	jsonPath := filepath.Join(t.TempDir(), "config.json")
+	if err := cfg.SaveConfig(jsonPath); err != nil {
+		t.Fatalf("SaveConfig(.json): %v", err)
+	}
+	data, err := os.ReadFile(jsonPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 内容必须是合法 JSON（能被 encoding/json 解析）且以对象开头。
+	var probe map[string]interface{}
+	if err := json.Unmarshal(data, &probe); err != nil {
+		t.Fatalf(".json 路径写出的内容不是合法 JSON: %v\n%s", err, data)
+	}
+	if strings.HasPrefix(strings.TrimSpace(string(data)), "active_provider:") {
+		t.Fatalf(".json 路径写出了 YAML 内容:\n%s", data)
+	}
+
+	// .yml 扩展名走 YAML 分支。
+	ymlPath := filepath.Join(t.TempDir(), "config.yml")
+	if err := cfg.SaveConfig(ymlPath); err != nil {
+		t.Fatalf("SaveConfig(.yml): %v", err)
+	}
+	ymlData, err := os.ReadFile(ymlPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.HasPrefix(strings.TrimSpace(string(ymlData)), "{") {
+		t.Fatalf(".yml 路径写出了 JSON 内容:\n%s", ymlData)
+	}
+
+	// 两种格式保存后均可 LoadConfig 回读（LoadConfig 按 YAML 解析兼容 JSON 子集）。
+	for _, p := range []string{jsonPath, ymlPath} {
+		loaded, err := LoadConfig(p)
+		if err != nil {
+			t.Fatalf("LoadConfig(%s): %v", p, err)
+		}
+		if loaded.ActiveProvider != "deepseek" {
+			t.Errorf("LoadConfig(%s).ActiveProvider = %q, want deepseek", p, loaded.ActiveProvider)
+		}
 	}
 }
