@@ -112,6 +112,7 @@ func (a *SmartOpsAgent) setConfig(cfg *config.AgentConfig) {
 
 // initContext holds shared state during agent initialization.
 type initContext struct {
+	manageSession *mode.ManageClient // explicitly supplied, never saved in AgentConfig
 	cfg           *config.AgentConfig
 	configPath    string // path to config.yaml (or legacy config.json)
 	subagentsPath string // path to subagents.yaml (or legacy subagents.json)
@@ -311,6 +312,12 @@ func initReActExecutor(cfg *config.AgentConfig, llmExecutor *llm.ToolExecutor, t
 // If loadMCPSync is false, MCP servers will not be loaded during initialization.
 // Call LoadMCPServersAsync() to load them later.
 func NewSmartOpsAgent(configPath string) (*SmartOpsAgent, error) {
+	return NewSmartOpsAgentWithManage(configPath, nil)
+}
+
+// NewSmartOpsAgentWithManage shares the verified per-terminal client with all
+// host tools. Credentials stay outside the editable agent configuration.
+func NewSmartOpsAgentWithManage(configPath string, session *mode.ManageClient) (*SmartOpsAgent, error) {
 	cfg, err := config.LoadConfig(configPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to load config: %w", err)
@@ -322,6 +329,7 @@ func NewSmartOpsAgent(configPath string) (*SmartOpsAgent, error) {
 	projectRoot, _ := os.Getwd()
 
 	ic := &initContext{
+		manageSession: session,
 		cfg:           cfg,
 		configPath:    configPath,
 		subagentsPath: config.GetDefaultSubAgentsConfigPath(),
@@ -336,6 +344,9 @@ func NewSmartOpsAgent(configPath string) (*SmartOpsAgent, error) {
 	// 主机资产只读工具；失败降级 local 并记录 initWarning。必须在
 	// prompt/executor 装配之前完成，保证系统提示能看到 host 资产工具。
 	agentMode := initModeRuntime(ic, cfg, toolRegistry)
+	if session != nil && agentMode.manage != session {
+		return nil, fmt.Errorf("Manage session could not be attached")
+	}
 
 	// SSH 多主机诊断池装配（issue #4）：enabled 时注册 host_diag /
 	// host_exec（后者默认变更类）。失败只告警不阻断启动。

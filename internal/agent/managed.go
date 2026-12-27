@@ -17,6 +17,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/tuxbuddy/ai-agent/internal/config"
 	"github.com/tuxbuddy/ai-agent/internal/llm"
@@ -67,7 +68,12 @@ func initModeRuntime(ic *initContext, cfg *config.AgentConfig, toolRegistry *too
 					resolved.Mode, mode.EnvManageBaseURL), false)
 			log.Warn("[mode=%s] 未配置 manage-service，主机资产工具不可用", resolved.Mode)
 		} else {
-			manage, err := mode.NewManageClient(resolved.Manage, guard)
+			manage := ic.manageSession
+			if manage == nil {
+				manage, err = mode.NewManageClient(resolved.Manage, guard)
+			} else if manage.BaseURL() != strings.TrimRight(strings.TrimSpace(resolved.Manage.BaseURL), "/") {
+				err = fmt.Errorf("Manage session endpoint changed")
+			}
 			if err != nil {
 				ic.addWarning("Mode", "manage", err.Error(), true)
 			} else {
@@ -294,4 +300,13 @@ func parseRemoteToolCall(data json.RawMessage) *tools.ToolCall {
 		}
 	}
 	return call
+}
+
+// HostPage uses the same authenticated SDK client as the diagnostic tools.
+// This operation never sends inventory to a model.
+func (a *SmartOpsAgent) HostPage(ctx context.Context, p mode.ListNodesParams) (*mode.NodeListPage, error) {
+	if a == nil || a.mode == nil || a.mode.manage == nil {
+		return nil, fmt.Errorf("Manage host inventory unavailable")
+	}
+	return a.mode.manage.ListNodes(ctx, p)
 }

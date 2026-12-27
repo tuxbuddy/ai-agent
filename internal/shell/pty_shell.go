@@ -18,6 +18,7 @@ import (
 	"github.com/tuxbuddy/ai-agent/internal/config"
 	"github.com/tuxbuddy/ai-agent/internal/llm"
 	"github.com/tuxbuddy/ai-agent/internal/memory"
+	"github.com/tuxbuddy/ai-agent/internal/mode"
 	"github.com/tuxbuddy/ai-agent/internal/platform"
 	"github.com/tuxbuddy/ai-agent/internal/sandbox"
 	"github.com/tuxbuddy/ai-agent/internal/session"
@@ -36,6 +37,7 @@ import (
 // All ":" prefixed input is treated as AI consultation at the shell level;
 // there is no separate "chat mode" — AI interaction happens inline.
 type PTYShell struct {
+	inventory *mode.ManageClient // only set for a model-free personal terminal
 	// Shell configuration
 	shellPath  string
 	configPath string
@@ -84,6 +86,11 @@ type PTYShell struct {
 
 // NewPTYShell creates a new PTY-delegated shell.
 func NewPTYShell(configPath string, shellOverride string) (*PTYShell, error) {
+	return NewPTYShellWithManage(configPath, shellOverride, nil)
+}
+
+// NewPTYShellWithManage attaches the caller's per-terminal Manage client.
+func NewPTYShellWithManage(configPath string, shellOverride string, sessionClient *mode.ManageClient) (*PTYShell, error) {
 	shellPath := detectShell(shellOverride)
 
 	wakeR, wakeW, err := os.Pipe()
@@ -109,8 +116,25 @@ func NewPTYShell(configPath string, shellOverride string) (*PTYShell, error) {
 		sm.NewSession() // start a fresh session
 	}
 
-	// Initialize AI agent (non-fatal)
-	s.initAgent(configPath)
+	// A model-free hybrid terminal can still query its own Manage inventory.
+	// Avoid constructing LLM, MCP, SSH and skill runtimes in this case.
+	if sessionClient != nil {
+		cfg, err := config.LoadConfig(configPath)
+		if err == nil {
+			r, err := cfg.ResolveMode()
+			if err == nil && r.Mode == mode.ModeHybrid && len(cfg.Providers) == 0 && cfg.ActiveProvider == "" && strings.TrimRight(r.Manage.BaseURL, "/") == sessionClient.BaseURL() {
+				s.inventory = sessionClient
+				fmt.Fprintln(os.Stderr, "当前未配置模型，可使用 :hosts 查询主机和本地 Shell。")
+				return s, nil
+			}
+		}
+	}
+	// Initialize AI agent (non-fatal for regular, local sessions).
+	s.initAgent(configPath, sessionClient)
+	if sessionClient != nil && s.agent == nil {
+		s.Close()
+		return nil, fmt.Errorf("failed to initialize Manage session")
+	}
 
 	return s, nil
 }
@@ -464,7 +488,7 @@ func (s *PTYShell) forwardStdinToPTY() {
 // Uses poll(2) so that stdin reads can be interrupted when pausing.
 func (s *PTYShell) forwardStdinPOSIX() {
 	buf := make([]byte, 1)
-	var line []byte
+	var line posixLine
 
 	for {
 		select {
@@ -498,33 +522,16 @@ func (s *PTYShell) forwardStdinPOSIX() {
 			continue
 		}
 
-		ch := buf[0]
-
-		switch ch {
-		case '\r', '\n': // Enter
-			lineStr := strings.TrimSpace(string(line))
-
-			if strings.HasPrefix(lineStr, ":") ||
-				strings.HasPrefix(lineStr, platform.BinaryName+" ") ||
-				lineStr == platform.BinaryName {
-				// Intercept AI command
-				// Clear the line the user typed (send CR + clear line)
-				fmt.Fprint(os.Stdout, "\r\033[K")
-				cmd, args, colonPrefixed := ParseAiCommandWithPrefix(lineStr)
-				s.handleAiCommand(cmd, args, colonPrefixed)
-				line = nil
-				continue
-			}
-
-			// Normal command — forward the whole line + newline
-			line = append(line, ch)
-			s.ptyFile.Write(line)
-			line = nil
-
-		default:
-			line = append(line, ch)
-			// Echo to PTY for normal processing
-			s.ptyFile.Write(buf[:n])
+		forward, echo, raw := line.route(buf[0])
+		if len(forward) != 0 {
+			s.ptyFile.Write(forward)
+		}
+		if echo != "" {
+			fmt.Fprint(os.Stdout, echo)
+		}
+		if raw != "" {
+			cmd, args, prefixed := ParseAiCommandWithPrefix(raw)
+			s.handleAiCommand(cmd, args, prefixed)
 		}
 	}
 }
@@ -592,6 +599,9 @@ func (s *PTYShell) handleAiCommand(cmd, args string, colonPrefixed bool) {
 	case "history":
 		s.handleHistoryCommand(args)
 
+	case "hosts":
+		s.handleHosts(args)
+
 	case "skills", "skill":
 		parts := strings.Fields(args)
 		s.handleSkillsCommand(parts)
@@ -641,13 +651,13 @@ func (s *PTYShell) syncTerminalSize() {
 
 // --- Agent Initialization ---
 
-func (s *PTYShell) initAgent(configPath string) {
+func (s *PTYShell) initAgent(configPath string, sessionClient *mode.ManageClient) {
 	if configPath == "" {
 		fmt.Fprintf(os.Stderr, "%s[!] No config path specified, AI features disabled%s\n", colorYellow, colorReset)
 		return
 	}
 
-	ag, err := agent.NewSmartOpsAgent(configPath)
+	ag, err := agent.NewSmartOpsAgentWithManage(configPath, sessionClient)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "%s[!] Failed to initialize AI agent: %v%s\n", colorYellow, err, colorReset)
 		fmt.Fprintf(os.Stderr, "%s  AI features will be unavailable. Check config: %s%s\n", colorGray, configPath, colorReset)
@@ -822,6 +832,7 @@ Commands (':' prefix and '%s' prefix are equivalent):
   :help      / %s help       Show this help
   :new       / %s new        Start a new session
   :history   / %s history    List saved sessions
+  :hosts [project [cluster [page]]]  List authorized Manage hosts without a model
   :history N / %s history N  Load session by number
   :mcp       / %s mcp        MCP tools management
   :skills    / %s skills     Skills management (list / on / off / reload)

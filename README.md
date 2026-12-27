@@ -47,6 +47,14 @@ orchestrate sub-agents and skills.
   manage-service 主机资产只读工具（`list_nodes` / `get_node` /
   `get_node_metrics_latest`）作为诊断上下文。
 
+#### 独立终端的个人登录
+
+在 `hybrid` 或 `managed` 模式中设置可信的 `mode.manage.base_url`（HTTPS）。私有部署只在 `security.ssrf_guard.extra_allow_hosts` 中填写确切主机名，并提供该端点的受信 CA。保持 `mode.manage.token` 和 `MANAGE_SERVICE_TOKEN` 为空。
+
+- `ai-agent -manage-session` 在终端隐藏输入个人 Manage 登录令牌，校验资产读取权限后进入 Shell。使用 `:hosts` 查看第一页，`:hosts 7 2` 按项目 7 和集群 2 筛选，`:hosts 7 - 2` 查看项目 7 的第二页。每页最多 50 台。这个命令使用与 `list_nodes` 相同的 SDK 客户端，查询时不调用模型。`hybrid` 未配置模型时仍可使用 `:hosts` 和普通 Shell，此时不提供模型对话。
+- `ai-agent -check-manage` 通过同一个入口验证个人令牌，仅输出地址与资产总数，随即退出。无终端时从标准输入读取到 EOF，不能在命令行中传递令牌。
+- 令牌仅用于本进程的 Manage 客户端，不写配置、不传给子 Shell，也不接受服务密钥。退出后原登录态的有效期由 Manage 控制。过期时请使用新的个人令牌重新进入。
+
 行为差异表、配置形态、鉴权/SSRF 防护要求与已知边界见
 [`docs/modes.md`](./docs/modes.md)。安全基线（变更类动作确认管线、
 沙箱 fail-closed、SSRF 防护）在三种模式下完全一致。
