@@ -136,8 +136,8 @@ func TestBuildAllowedSyscalls_FSWrite(t *testing.T) {
 
 	// File mutation syscalls should be present
 	fsSyscalls := []uint32{
-		syscall.SYS_RENAME, syscall.SYS_CHMOD, syscall.SYS_CHOWN,
-		syscall.SYS_MKDIR, syscall.SYS_UNLINK, syscall.SYS_RMDIR,
+		unix.SYS_RENAMEAT2, unix.SYS_FCHMODAT, unix.SYS_FCHOWNAT,
+		unix.SYS_MKDIRAT, unix.SYS_UNLINKAT, unix.SYS_LINKAT,
 	}
 	for _, sc := range fsSyscalls {
 		if !allowed[sc] {

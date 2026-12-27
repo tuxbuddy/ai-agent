@@ -9,6 +9,7 @@ import (
 
 	"github.com/tuxbuddy/ai-agent/internal/applog"
 	"github.com/tuxbuddy/ai-agent/internal/config"
+	"github.com/tuxbuddy/ai-agent/internal/mode"
 	"github.com/tuxbuddy/ai-agent/internal/platform"
 	"github.com/tuxbuddy/ai-agent/internal/sandbox"
 	"github.com/tuxbuddy/ai-agent/internal/shell"
@@ -60,6 +61,8 @@ Options:
   -log string     Path to debug log file (overrides agent_log_file in config)
   -shell string   Shell path for ptyshell mode (default: $SHELL)
   -h, --help      Show this help message
+  -manage-session  Read a personal Manage token privately and open the shell
+  -check-manage    Check a personal Manage session and exit (token on stdin)
   -v, --version   Show version information
 
 Inside the AI Shell (ptyshell mode):
@@ -210,7 +213,25 @@ func main() {
 	configPath := flag.String("config", getDefaultConfigPath(), "Path to agent config file (optional)")
 	logPath := flag.String("log", "", "Path to debug log file")
 	shellPath := flag.String("shell", "", "Shell path (default: $SHELL)")
+	interactive := flag.Bool("manage-session", false, "Read a personal Manage token and open the shell")
+	check := flag.Bool("check-manage", false, "Verify Manage inventory using a personal token from stdin, then exit")
 	flag.Parse()
+	var manage *mode.ManageClient
+	if *interactive || *check {
+		if *interactive && *check || flag.NArg() != 0 {
+			fmt.Fprintln(os.Stderr, "Use one Manage session flag and no positional arguments")
+			os.Exit(2)
+		}
+		var err error
+		manage, err = startManageSession(*configPath, os.Stdin, os.Stderr)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		if *check {
+			return
+		}
+	}
 
 	// Initialise the global file logger as early as possible so that
 	// every subsystem (agent, terminal, config, ...) writes to the same
@@ -230,7 +251,7 @@ func main() {
 	platform.LogStartupCapabilities()
 
 	// PTY shell（唯一交互形态）
-	s, err := shell.NewPTYShell(*configPath, *shellPath)
+	s, err := shell.NewPTYShellWithManage(*configPath, *shellPath, manage)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Failed to initialize PTY shell: %v\n", err)
 		os.Exit(1)
