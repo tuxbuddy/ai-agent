@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/tuxbuddy/ai-agent/internal/net/ssrfguard"
@@ -26,13 +27,15 @@ func newManageTestServer(t *testing.T, wantAuth string, agents []Node) *httptest
 			keyword := r.URL.Query().Get("keyword")
 			filtered := make([]Node, 0, len(agents))
 			for _, a := range agents {
+				if project := r.URL.Query().Get("project_id"); project != "" && fmt.Sprint(a.ProjectID) != project {
+					continue
+				}
 				if keyword != "" && !strings.Contains(a.Hostname, keyword) {
 					continue
 				}
 				filtered = append(filtered, a)
 			}
-			// 真实服务端分页：page/page_size 切片（issue #13 的缺页场景
-			// 依赖这一点——过滤只发生在客户端，服务端只认识 status/keyword）。
+			// 先筛选项目，再分页。模拟 v0.7 忽略集群条件。
 			page := 1
 			pageSize := 50
 			_, _ = fmt.Sscanf(r.URL.Query().Get("page"), "%d", &page)
@@ -101,7 +104,7 @@ func TestListNodes(t *testing.T) {
 		t.Errorf("全量列表 = %+v", page)
 	}
 
-	// 项目过滤（客户端侧）：只留 project_id=100 的 web-01 / db-01。
+	// 项目过滤（服务端）：只留 project_id=100 的 web-01 / db-01。
 	page, err = client.ListNodes(context.Background(), ListNodesParams{PageSize: 10, ProjectID: 100})
 	if err != nil {
 		t.Fatalf("ListNodes(project): %v", err)
@@ -129,10 +132,7 @@ func TestListNodes(t *testing.T) {
 	}
 }
 
-// TestListNodesFilteredPaginationAcrossPages 覆盖 issue #13 的缺页场景：
-// 服务端真实分页（page_size=2）下，project 过滤的匹配节点分布在服务端
-// 第 2、3 页，ListNodes 必须拉全量过滤后再按请求页切片，Total 为过滤
-// 后的匹配总数，且按页迭代能拿全所有匹配节点。
+// TestListNodesFilteredPaginationAcrossPages 验证筛选匹配总数和翻页。
 func TestListNodesFilteredPaginationAcrossPages(t *testing.T) {
 	// 6 个节点，page_size=2 → 服务端 3 页；project=100 的节点（web-01、
 	// db-01、web-02）分别落在服务端第 1、2、3 页。
@@ -311,5 +311,52 @@ func TestManageClientSSRFBlocked(t *testing.T) {
 	_, err = client.ListNodes(context.Background(), ListNodesParams{})
 	if err == nil {
 		t.Fatal("私网目标应被 SSRF 护栏拒绝")
+	}
+}
+
+func TestProjectLookupNeverScansOtherProjects(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		q := r.URL.Query()
+		if q.Get("project_id") != "7" || q.Get("cluster_id") != "9" || q.Get("page_size") != "100" || r.Header.Get("Authorization") != "Bearer scoped" {
+			t.Error("unexpected project, cluster, page size or identity")
+			w.WriteHeader(403)
+			return
+		}
+		fmt.Fprint(w, `{"code":0,"data":{"list":[{"id":10001,"project_id":7,"cluster_id":9,"hostname":"only-match"}],"total":1,"page":1,"page_size":100,"cluster_id":9}}`)
+	}))
+	defer srv.Close()
+	c, err := NewManageClient(ManageConfig{BaseURL: srv.URL, Token: "scoped"}, testGuard())
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := ListNodesParams{ProjectID: 7, ClusterID: 9, PageSize: 200}
+	page, err := c.ListNodes(t.Context(), p)
+	if err != nil || page.Total != 1 || len(page.Nodes) != 1 || page.Nodes[0].ID != 10001 || page.PageSize != 100 || calls.Load() != 1 {
+		t.Fatal(page, err)
+	}
+	dc, err := c.BuildDiagContext(t.Context(), p)
+	if err != nil || len(dc.Nodes) != 1 || dc.Nodes[0].Hostname != "only-match" || calls.Load() != 2 {
+		t.Fatal(dc, err)
+	}
+}
+
+func TestDiagRejectsIncompleteAndEscapedScope(t *testing.T) {
+	for _, body := range []string{
+		`{"code":0,"data":{"list":[],"total":101,"page":1,"page_size":100}}`,
+		`{"code":0,"data":{"list":[{"id":1,"project_id":8}],"total":1,"page":1,"page_size":100}}`,
+		`{"code":0,"data":{"list":[{"id":1,"project_id":7},{"id":1,"project_id":7}],"total":2,"page":1,"page_size":100}}`,
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, body) }))
+		c, err := NewManageClient(ManageConfig{BaseURL: srv.URL}, testGuard())
+		if err != nil {
+			t.Fatal(err)
+		}
+		dc, err := c.BuildDiagContext(t.Context(), ListNodesParams{ProjectID: 7})
+		srv.Close()
+		if err == nil || dc != nil {
+			t.Fatal("partial context accepted")
+		}
 	}
 }

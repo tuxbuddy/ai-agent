@@ -67,9 +67,9 @@ func newFakeAIService(t *testing.T) *fakeAIService {
 func newFakeManage(t *testing.T) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, `{"code":0,"message":"ok","data":{"list":[`+
+		fmt.Fprintf(w, `{"code":0,"message":"ok","data":{"list":[`+
 			`{"id":1,"agent_uuid":"u1","hostname":"web-01","ip":"10.1.1.1","os_name":"Ubuntu","os_version_id":"22.04","arch":"amd64","status":"active","online":"true","project_id":100}`+
-			`],"total":1,"page":1,"page_size":50}}`)
+			`],"total":1,"page":1,"page_size":%s}}`, r.URL.Query().Get("page_size"))
 	}))
 	t.Cleanup(srv.Close)
 	return srv

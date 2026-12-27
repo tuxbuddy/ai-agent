@@ -75,13 +75,12 @@ mode:
 
 ### manage-service（managed / hybrid）
 
-- 节点列表：`GET /api/v1/agents`（服务端支持 `page` / `page_size` /
-  `status` / `keyword`）；**`project_id` / `cluster_id` 过滤目前为客户端
-  侧实现**（服务端 `ListAgentsReq` 暂无这两个查询参数，待
-  manage-service#9 一并补齐）。过滤场景下 ai-agent 先逐页拉全量、
-  过滤、再按请求页切片返回（`filtered=true`，`total` 为过滤后匹配总数），
-  不会因服务端分页漏掉其他页的匹配节点（issue #13）；页数上限
-  200 页（`maxFilterFetchPages`）防御服务端异常。
+- `list_nodes` 由 Manage SDK v0.2.0 查询 `/api/v1/agents`，保留现有用户 JWT 和出站限制。
+  Manage v0.8+ 会在统计、分页前按 `project_id`、`cluster_id`、`status`、`keyword` 筛选。
+  单页默认 50 条，最多 100 条。`filtered=true` 表示指定了项目或集群，`total` 为匹配总数。
+  v0.7 未回显集群条件时，在项目可见范围内逐页校验后筛选集群。
+  诊断上下文指定项目或集群时读取全部匹配页，最多 10 万条、2000 页。
+  遇到重复、缺页、总数变化或超限会报错，避免使用不完整的上下文。
 - 节点详情：`GET /api/v1/agents/:agent_id`。
 - 指标 latest/query：**manage-service 现有端点暂未提供**（#9 建设中）。
   `get_node_metrics_latest` 工具因此显式返回 `metrics_available=false`
@@ -116,10 +115,6 @@ DNS 解析层复检防 rebinding）。注意默认策略**禁私网网段**：�
   本增量不提供远端确认卡的交互 UI；审批在 ai-service 侧控制台完成。
 - managed 模式的本地 `:history` 只含问答主干镜像；远端工具轨迹以
   ai-service 会话详情为准。
-- 主机资产的项目/集群过滤为客户端侧实现（见上）：ai-agent 侧通过
-  「先拉全量再过滤后分页」保证结果完整（issue #13），但该路径的请求
-  次数与节点总量成正比；服务端过滤随 manage-service#9 补齐后切换为
-  单次请求。
 - `get_node_metrics_latest` 当前为诚实降级形态（见上）。
 - 断线重连只覆盖「首事件前」；中途断流不重放（有意为之）。
 

@@ -15,6 +15,7 @@ require (
 	github.com/oekit/core v0.25.0
 	github.com/oekit/logx/sink v0.1.4
 	github.com/oekit/pkg v0.88.1
+	github.com/tuxbuddy/manage-service/sdk v0.2.0
 	github.com/yi-nology/goagent-kernel v0.101.0
 	github.com/yi-nology/goagent-runtime v0.21.4
 	golang.org/x/crypto v0.62.0

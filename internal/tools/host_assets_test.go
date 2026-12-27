@@ -41,7 +41,7 @@ func newHostAssetsRegistry(t *testing.T, authZ string) (*Registry, *httptest.Ser
 				list = append(list, a)
 			}
 			b, _ := json.Marshal(list)
-			fmt.Fprintf(w, `{"code":0,"message":"ok","data":{"list":%s,"total":2,"page":1,"page_size":50}}`, b)
+			fmt.Fprintf(w, `{"code":0,"message":"ok","data":{"list":%s,"total":%d,"page":1,"page_size":%s}}`, b, len(list), r.URL.Query().Get("page_size"))
 		case r.URL.Path == "/api/v1/agents/1":
 			fmt.Fprintf(w, `{"code":0,"message":"ok","data":{"agent":{"id":1,"agent_uuid":"u1","hostname":"web-01",
 				"os_kernel":"5.15.0","cpu_count":8,"memory_kb":16777216,"disk_kb":209715200,"maintainer":"ops"}}}`)

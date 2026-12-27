@@ -91,11 +91,11 @@ func ListNodesTool(manage *mode.ManageClient) *Tool {
 			"properties": map[string]interface{}{
 				"project_id": map[string]interface{}{
 					"type":        "integer",
-					"description": "可选：按项目 ID 过滤（客户端侧过滤）。",
+					"description": "可选：按项目 ID 过滤。",
 				},
 				"cluster_id": map[string]interface{}{
 					"type":        "integer",
-					"description": "可选：按集群 ID 过滤（客户端侧过滤）。",
+					"description": "可选：按集群 ID 过滤。",
 				},
 				"status": map[string]interface{}{
 					"type":        "string",
@@ -111,21 +111,14 @@ func ListNodesTool(manage *mode.ManageClient) *Tool {
 				},
 				"page_size": map[string]interface{}{
 					"type":        "integer",
-					"description": "可选：每页数量，默认 50，最大 200。",
+					"description": "可选：每页数量，默认 50，最大 100。",
 				},
 			},
 		},
 		Handler: func(ctx context.Context, params map[string]interface{}) (string, error) {
-			pageSize := paramInt(params, "page_size")
-			if pageSize <= 0 {
-				pageSize = 50
-			}
-			if pageSize > 200 {
-				pageSize = 200
-			}
 			pageData, err := manage.ListNodes(ctx, mode.ListNodesParams{
 				Page:      paramInt(params, "page"),
-				PageSize:  pageSize,
+				PageSize:  paramInt(params, "page_size"),
 				Status:    paramString(params, "status"),
 				Keyword:   paramString(params, "keyword"),
 				ProjectID: paramUint64(params, "project_id"),
