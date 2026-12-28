@@ -202,7 +202,7 @@ func (e *ToolExecutor) sendAndParse(ctx context.Context, params *SendMessagePara
 	userMessage := e.extractMessageText(params.Message)
 	toolNames := e.extractToolNames(params.Config)
 	log.Info("LLM request: message=%d chars, tools=%d", len(userMessage), len(toolNames))
-	log.Debug("Request message:\n%s", userMessage)
+	logTextPayload("Request message", userMessage)
 
 	// Send message to LLM
 	response, err := e.client.SendMessage(ctx, params)
@@ -225,13 +225,13 @@ func (e *ToolExecutor) sendAndParse(ctx context.Context, params *SendMessagePara
 
 	log.Info("LLM response: text=%d chars, tool_calls=%d", len(responseText), len(rawToolCalls))
 	if responseText != "" {
-		log.Debug("Response text:\n%s", responseText)
+		logTextPayload("Response text", responseText)
 	}
 
 	// Convert tool calls
 	toolCalls := make([]ToolCall, 0, len(rawToolCalls))
 	for _, tc := range rawToolCalls {
-		log.Info("Tool call requested: %s(%v)", tc.Name, tc.Args)
+		log.Info("Tool call requested: %s(args %s)", tc.Name, jsonPayloadSummary(tc.Args))
 		toolCalls = append(toolCalls, ToolCall{
 			ID:         tc.ID,
 			Name:       tc.Name,
@@ -303,7 +303,7 @@ func (e *ToolExecutor) sendAndParseStream(ctx context.Context, params *SendMessa
 	userMessage := e.extractMessageText(params.Message)
 	toolNames := e.extractToolNames(params.Config)
 	log.Info("LLM stream request: message=%d chars, tools=%d", len(userMessage), len(toolNames))
-	log.Debug("Request message:\n%s", userMessage)
+	logTextPayload("Request message", userMessage)
 
 	// Send message to LLM with streaming
 	eventChan, err := e.client.SendMessageStream(ctx, params)
@@ -374,7 +374,7 @@ func (e *ToolExecutor) sendAndParseStream(ctx context.Context, params *SendMessa
 	// Convert accumulated tool calls to ToolCall format
 	var toolCalls []ToolCall
 	for _, tc := range allToolCalls {
-		log.Info("Tool call requested: %s(%v)", tc.Name, tc.Args)
+		log.Info("Tool call requested: %s(args %s)", tc.Name, jsonPayloadSummary(tc.Args))
 		toolCalls = append(toolCalls, ToolCall{
 			ID:         tc.ID,
 			Name:       tc.Name,
@@ -384,7 +384,7 @@ func (e *ToolExecutor) sendAndParseStream(ctx context.Context, params *SendMessa
 
 	log.Info("LLM stream response: text=%d chars, tool_calls=%d", len(responseText), len(toolCalls))
 	if responseText != "" {
-		log.Debug("Response text:\n%s", responseText)
+		logTextPayload("Response text", responseText)
 	}
 
 	return &LLMResponse{

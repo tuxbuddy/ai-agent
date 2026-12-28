@@ -15,6 +15,7 @@ import (
 
 	"github.com/tuxbuddy/ai-agent/internal/mode"
 	"github.com/tuxbuddy/ai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/securefile"
 	"github.com/tuxbuddy/ai-agent/internal/ssh"
 )
 
@@ -736,12 +737,6 @@ func LoadConfig(path string) (*AgentConfig, error) {
 // (issue #16 — 此前无论扩展名都写 YAML，config.json 会得到扩展名与内容不一致
 // 的文件；LoadConfig 按 YAML 解析本就兼容 JSON 子集，两种格式均可回读).
 func (c *AgentConfig) SaveConfig(path string) error {
-	// Create directory if it doesn't exist
-	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		return fmt.Errorf("failed to create config directory: %w", err)
-	}
-
 	var data []byte
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".json":
@@ -763,7 +758,7 @@ func (c *AgentConfig) SaveConfig(path string) error {
 		data = buf.Bytes()
 	}
 
-	if err := os.WriteFile(path, data, 0644); err != nil {
+	if err := securefile.WritePrivate(path, data); err != nil {
 		return fmt.Errorf("failed to write config file: %w", err)
 	}
 

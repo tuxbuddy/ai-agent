@@ -15,6 +15,7 @@ import (
 	"github.com/oekit/concurrency/async"
 
 	appconfig "github.com/tuxbuddy/ai-agent/internal/config"
+	"github.com/tuxbuddy/ai-agent/internal/httpbody"
 )
 
 // DefaultRequestTimeout is the upper bound applied to a single LLM
@@ -357,7 +358,7 @@ func (c *OpenAIClient) buildMessages(cfg *GenerateContentConfig) []map[string]in
 		msgs := c.convertContentToOpenAIMessages(content)
 		log.Debug("[OpenAI] buildMessages: history[%d] role=%s -> %d messages", i, content.Role, len(msgs))
 		for j, msg := range msgs {
-			log.Debug("[OpenAI] buildMessages: history[%d] msg[%d]: %v", i, j, msg)
+			logJSONPayload(fmt.Sprintf("[OpenAI] buildMessages: history[%d] msg[%d]", i, j), msg)
 		}
 		messages = append(messages, msgs...)
 	}
@@ -551,7 +552,7 @@ func (c *OpenAIClient) makeAPICall(ctx context.Context, reqBody map[string]inter
 
 	log.Debug("[OpenAI] Request URL: %s", endpoint)
 	log.Debug("[OpenAI] Request model: %s", reqBody["model"])
-	log.Debug("[OpenAI] Request body: %s", string(jsonData))
+	logPayload("[OpenAI] Request body", jsonData)
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
@@ -561,26 +562,38 @@ func (c *OpenAIClient) makeAPICall(ctx context.Context, reqBody map[string]inter
 	defer resp.Body.Close()
 
 	log.Debug("[OpenAI] Response status: %d", resp.StatusCode)
-	log.Debug("[OpenAI] Response headers: %v", resp.Header)
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		log.Error("[OpenAI] Failed to read response body: %v", err)
-		return nil, fmt.Errorf("failed to read response: %w", err)
-	}
-
-	log.Debug("[OpenAI] Response body: %s", string(body))
+	log.Debug("[OpenAI] Response content-type: %s", resp.Header.Get("Content-Type"))
 
 	if resp.StatusCode != http.StatusOK {
-		log.Error("[OpenAI] API error: status=%d, body=%s", resp.StatusCode, string(body))
+		body, readErr := httpbody.ReadResponse(resp, httpbody.MaxErrorBytes)
+		if readErr != nil {
+			log.Error("[OpenAI] API error: status=%d: %v", resp.StatusCode, readErr)
+			return nil, &APIError{
+				StatusCode: resp.StatusCode,
+				Message:    fmt.Sprintf("status %d: %v", resp.StatusCode, readErr),
+				URL:        endpoint,
+				Method:     "POST",
+				Provider:   "OpenAI",
+			}
+		}
+		summary := payloadSummary(body)
+		log.Error("[OpenAI] API error: status=%d, body=%s", resp.StatusCode, summary)
 		return nil, &APIError{
 			StatusCode: resp.StatusCode,
-			Message:    fmt.Sprintf("status %d: %s", resp.StatusCode, string(body)),
+			Message:    fmt.Sprintf("status %d: response body %s", resp.StatusCode, summary),
 			URL:        endpoint,
 			Method:     "POST",
 			Provider:   "OpenAI",
 		}
 	}
+
+	body, err := httpbody.ReadResponse(resp, httpbody.MaxResponseBytes)
+	if err != nil {
+		log.Error("[OpenAI] Failed to read response body: %v", err)
+		return nil, fmt.Errorf("failed to read response: %w", err)
+	}
+
+	logPayload("[OpenAI] Response body", body)
 
 	return c.parseResponse(body)
 }
@@ -637,7 +650,7 @@ func (c *OpenAIClient) makeStreamingAPICall(ctx context.Context, reqBody map[str
 
 	log.Debug("[OpenAI] Stream request URL: %s", endpoint)
 	log.Debug("[OpenAI] Stream request model: %s", reqBody["model"])
-	log.Debug("[OpenAI] Stream request body: %s", string(jsonData))
+	logPayload("[OpenAI] Stream request body", jsonData)
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
@@ -647,14 +660,25 @@ func (c *OpenAIClient) makeStreamingAPICall(ctx context.Context, reqBody map[str
 	defer resp.Body.Close()
 
 	log.Debug("[OpenAI] Stream response status: %d", resp.StatusCode)
-	log.Debug("[OpenAI] Stream response headers: %v", resp.Header)
+	log.Debug("[OpenAI] Stream response content-type: %s", resp.Header.Get("Content-Type"))
 
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		log.Error("[OpenAI] Stream API error: status=%d, body=%s", resp.StatusCode, string(body))
+		body, readErr := httpbody.ReadResponse(resp, httpbody.MaxErrorBytes)
+		if readErr != nil {
+			log.Error("[OpenAI] Stream API error: status=%d: %v", resp.StatusCode, readErr)
+			return nil, &APIError{
+				StatusCode: resp.StatusCode,
+				Message:    fmt.Sprintf("status %d: %v", resp.StatusCode, readErr),
+				URL:        endpoint,
+				Method:     "POST",
+				Provider:   "OpenAI",
+			}
+		}
+		summary := payloadSummary(body)
+		log.Error("[OpenAI] Stream API error: status=%d, body=%s", resp.StatusCode, summary)
 		return nil, &APIError{
 			StatusCode: resp.StatusCode,
-			Message:    fmt.Sprintf("status %d: %s", resp.StatusCode, string(body)),
+			Message:    fmt.Sprintf("status %d: response body %s", resp.StatusCode, summary),
 			URL:        endpoint,
 			Method:     "POST",
 			Provider:   "OpenAI",
@@ -729,7 +753,7 @@ func (c *OpenAIClient) parseResponse(body []byte) (*GenerateContentResponse, err
 			}
 		}
 	} else {
-		log.Warn("[OpenAI] No choices found in response, raw choices value: %v", result["choices"])
+		logJSONPayload("[OpenAI] No choices found in response, raw choices value", result["choices"])
 	}
 
 	log.Debug("[OpenAI] Parsed response: candidates=%d", len(response.Candidates))
@@ -777,10 +801,10 @@ func (c *OpenAIClient) parseCandidate(message map[string]interface{}, choiceMap 
 				log.Warn("[OpenAI] tool_calls[%d] is not a map: %T", i, tc)
 				continue
 			}
-			log.Debug("[OpenAI] tool_calls[%d] raw: %v", i, toolCallMap)
+			logJSONPayload(fmt.Sprintf("[OpenAI] tool_calls[%d] raw", i), toolCallMap)
 
 			if function, ok := toolCallMap["function"].(map[string]interface{}); ok {
-				log.Debug("[OpenAI] tool_calls[%d].function raw: %v", i, function)
+				logJSONPayload(fmt.Sprintf("[OpenAI] tool_calls[%d].function raw", i), function)
 
 				var args map[string]interface{}
 				if argsStr, ok := function["arguments"].(string); ok {
@@ -798,7 +822,7 @@ func (c *OpenAIClient) parseCandidate(message map[string]interface{}, choiceMap 
 				if name, ok := function["name"].(string); ok {
 					funcName = name
 				} else {
-					log.Warn("[OpenAI] tool_calls[%d].function.name is not a string: %T = %v", i, function["name"], function["name"])
+					log.Warn("[OpenAI] tool_calls[%d].function.name is not a string: %T", i, function["name"])
 					continue
 				}
 
@@ -810,7 +834,7 @@ func (c *OpenAIClient) parseCandidate(message map[string]interface{}, choiceMap 
 					funcCall.ID = id
 				}
 
-				log.Debug("[OpenAI] Parsed tool call: name=%s, id=%s, args=%v", funcCall.Name, funcCall.ID, funcCall.Args)
+				log.Debug("[OpenAI] Parsed tool call: name=%s, id=%s, args=%s", funcCall.Name, funcCall.ID, jsonPayloadSummary(funcCall.Args))
 				candidate.Content.Parts = append(candidate.Content.Parts, Part{
 					FunctionCall: funcCall,
 				})
@@ -938,7 +962,7 @@ func (c *OpenAIClient) processStreamResponse(body io.Reader, eventChan chan<- St
 
 		// Log raw line for debugging (first few chunks only to avoid spam)
 		if chunkCount < 5 {
-			log.Debug("[OpenAI] Stream raw line: %s", line)
+			logTextPayload("[OpenAI] Stream raw line", line)
 		}
 
 		// Parse SSE data lines
@@ -949,7 +973,7 @@ func (c *OpenAIClient) processStreamResponse(body io.Reader, eventChan chan<- St
 		} else if strings.HasPrefix(line, "data:") {
 			data = strings.TrimPrefix(line, "data:")
 		} else {
-			log.Debug("[OpenAI] Skipping non-data line: %s", line)
+			logTextPayload("[OpenAI] Skipping non-data line", line)
 			continue
 		}
 
@@ -962,7 +986,7 @@ func (c *OpenAIClient) processStreamResponse(body io.Reader, eventChan chan<- St
 
 		var chunk map[string]interface{}
 		if err := json.Unmarshal([]byte(data), &chunk); err != nil {
-			log.Warn("[OpenAI] Failed to parse stream chunk: %v, data: %s", err, data)
+			log.Warn("[OpenAI] Failed to parse stream chunk: %v, data=%s", err, payloadSummary([]byte(data)))
 			continue
 		}
 
@@ -1027,21 +1051,21 @@ func (c *OpenAIClient) processStreamResponse(body io.Reader, eventChan chan<- St
 
 				// Parse tool calls (incremental)
 				if toolCalls, ok := delta["tool_calls"].([]interface{}); ok {
-					log.Debug("[OpenAI] Stream chunk has %d tool calls in delta, raw: %v", len(toolCalls), toolCalls)
+					log.Debug("[OpenAI] Stream chunk has %d tool calls in delta", len(toolCalls))
 					for i, tc := range toolCalls {
 						toolCallMap, ok := tc.(map[string]interface{})
 						if !ok {
 							log.Warn("[OpenAI] Stream tool_calls[%d] is not a map: %T", i, tc)
 							continue
 						}
-						log.Debug("[OpenAI] Stream tool_calls[%d] raw map: %v", i, toolCallMap)
+						logJSONPayload(fmt.Sprintf("[OpenAI] Stream tool_calls[%d] raw map", i), toolCallMap)
 
 						// Get index (required for incremental parsing)
 						var index int
 						if idx, ok := toolCallMap["index"].(float64); ok {
 							index = int(idx)
 						} else {
-							log.Warn("[OpenAI] Stream tool_calls[%d].index is not a number: %T = %v", i, toolCallMap["index"], toolCallMap["index"])
+							log.Warn("[OpenAI] Stream tool_calls[%d].index is not a number: %T", i, toolCallMap["index"])
 							index = i // fallback to loop index
 						}
 
@@ -1060,7 +1084,7 @@ func (c *OpenAIClient) processStreamResponse(body io.Reader, eventChan chan<- St
 
 						// Update function info
 						if function, ok := toolCallMap["function"].(map[string]interface{}); ok {
-							log.Debug("[OpenAI] Stream tool_calls[%d].function raw: %v", index, function)
+							logJSONPayload(fmt.Sprintf("[OpenAI] Stream tool_calls[%d].function raw", index), function)
 							if name, ok := function["name"].(string); ok && name != "" {
 								toolCallsMap[index].Name = name
 								log.Debug("[OpenAI] Stream tool call[%d] got name: '%s'", index, name)
@@ -1069,7 +1093,7 @@ func (c *OpenAIClient) processStreamResponse(body io.Reader, eventChan chan<- St
 								toolCallArgsMap[index].WriteString(args)
 							}
 						} else if toolCallMap["function"] != nil {
-							log.Warn("[OpenAI] Stream tool_calls[%d].function is not a map: %T = %v", index, toolCallMap["function"], toolCallMap["function"])
+							log.Warn("[OpenAI] Stream tool_calls[%d].function is not a map: %T", index, toolCallMap["function"])
 						}
 					}
 				}
@@ -1133,7 +1157,7 @@ func (c *OpenAIClient) processStreamResponse(body io.Reader, eventChan chan<- St
 				if argsStr != "" {
 					var args map[string]interface{}
 					if err := json.Unmarshal([]byte(argsStr), &args); err != nil {
-						log.Warn("[OpenAI] Stream failed to parse tool_calls[%d].function.arguments: %v, raw=%s", i, err, argsStr)
+						log.Warn("[OpenAI] Stream failed to parse tool_calls[%d].function.arguments: %v, data=%s", i, err, payloadSummary([]byte(argsStr)))
 					}
 					tc.Args = args
 				}
