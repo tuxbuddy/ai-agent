@@ -910,7 +910,7 @@ func TestForwardPTYOutput_DirectPassthrough(t *testing.T) {
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		s.forwardPTYOutput()
+		s.forwardPTYOutput(int32(pReader.Fd()))
 	}()
 
 	// Write test data
@@ -965,7 +965,7 @@ func TestForwardPTYOutput_OSCStripping(t *testing.T) {
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		s.forwardPTYOutput()
+		s.forwardPTYOutput(int32(pReader.Fd()))
 	}()
 
 	// Write data containing OSC 777 sequence
