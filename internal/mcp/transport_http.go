@@ -13,6 +13,7 @@ import (
 	"github.com/oekit/concurrency/async"
 
 	"github.com/tuxbuddy/ai-agent/internal/config"
+	"github.com/tuxbuddy/ai-agent/internal/httpbody"
 )
 
 // HTTPTransport implements Transport for HTTP streaming communication.
@@ -100,8 +101,11 @@ func (t *HTTPTransport) Send(ctx context.Context, message []byte) error {
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
+		body, readErr := httpbody.ReadResponse(resp, httpbody.MaxErrorBytes)
 		resp.Body.Close()
+		if readErr != nil {
+			return fmt.Errorf("unexpected status code: %d: %w", resp.StatusCode, readErr)
+		}
 		return fmt.Errorf("unexpected status code: %d, body: %s", resp.StatusCode, string(body))
 	}
 
@@ -276,12 +280,15 @@ func (t *HTTPTransport) SendAndWait(ctx context.Context, message []byte, timeout
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
+		body, readErr := httpbody.ReadResponse(resp, httpbody.MaxErrorBytes)
+		if readErr != nil {
+			return nil, fmt.Errorf("unexpected status code: %d: %w", resp.StatusCode, readErr)
+		}
 		return nil, fmt.Errorf("unexpected status code: %d, body: %s", resp.StatusCode, string(body))
 	}
 
 	// Read response body
-	body, err := io.ReadAll(resp.Body)
+	body, err := httpbody.ReadResponse(resp, MaxMessageBytes)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read response: %w", err)
 	}

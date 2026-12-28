@@ -9,6 +9,7 @@ import (
 
 	ekitconfig "github.com/oekit/core/config"
 	"github.com/tuxbuddy/ai-agent/internal/platform"
+	"github.com/tuxbuddy/ai-agent/internal/securefile"
 	"gopkg.in/yaml.v3"
 )
 
@@ -78,12 +79,6 @@ func LoadConfig(path string) (*MCPConfig, error) {
 // 的文件；Load 按 YAML 解析本就兼容 JSON 子集，两种格式均可回读；legacy
 // mcp.json 用户重新保存后仍是合法 JSON).
 func (c *MCPConfig) SaveConfig(path string) error {
-	// Create directory if it doesn't exist
-	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		return fmt.Errorf("failed to create config directory: %w", err)
-	}
-
 	var data []byte
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".json":
@@ -100,7 +95,7 @@ func (c *MCPConfig) SaveConfig(path string) error {
 		data = b
 	}
 
-	if err := os.WriteFile(path, data, 0644); err != nil {
+	if err := securefile.WritePrivate(path, data); err != nil {
 		return fmt.Errorf("failed to write config file: %w", err)
 	}
 

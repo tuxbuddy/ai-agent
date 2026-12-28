@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"context"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -14,6 +13,7 @@ import (
 	"github.com/oekit/concurrency/retry"
 
 	"github.com/tuxbuddy/ai-agent/internal/config"
+	"github.com/tuxbuddy/ai-agent/internal/httpbody"
 )
 
 // SSETransport implements Transport for SSE (Server-Sent Events) communication
@@ -419,7 +419,10 @@ func (t *SSETransport) Send(ctx context.Context, message []byte) error {
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusAccepted {
-		body, _ := io.ReadAll(resp.Body)
+		body, readErr := httpbody.ReadResponse(resp, httpbody.MaxErrorBytes)
+		if readErr != nil {
+			return fmt.Errorf("unexpected status code: %d: %w", resp.StatusCode, readErr)
+		}
 		return fmt.Errorf("unexpected status code: %d, body: %s", resp.StatusCode, string(body))
 	}
 
