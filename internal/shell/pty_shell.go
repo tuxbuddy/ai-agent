@@ -68,6 +68,7 @@ type PTYShell struct {
 	stdinPaused  chan struct{} // closed = paused; re-created on resume
 	stdinResumed chan struct{} // closed when stdin forwarding should resume
 	stdinPauseMu sync.Mutex    // protects stdinPaused and stdinResumed
+	interruptCh  chan struct{} // wakes the POSIX input router for Ctrl+C
 	// wakePipe is used to interrupt the poll(2) call in forwardStdinToPTY
 	// when pausing stdin forwarding. wakeR is the read end; wakeW is the write end.
 	wakeR *os.File
@@ -99,12 +100,13 @@ func NewPTYShellWithManage(configPath string, shellOverride string, sessionClien
 	}
 
 	s := &PTYShell{
-		shellPath:  shellPath,
-		configPath: configPath,
-		adapter:    NewShellAdapter(shellPath),
-		done:       make(chan struct{}),
-		wakeR:      wakeR,
-		wakeW:      wakeW,
+		shellPath:   shellPath,
+		configPath:  configPath,
+		adapter:     NewShellAdapter(shellPath),
+		interruptCh: make(chan struct{}, 4),
+		done:        make(chan struct{}),
+		wakeR:       wakeR,
+		wakeW:       wakeW,
 	}
 
 	// Initialize session manager
@@ -164,7 +166,7 @@ func (s *PTYShell) Run() error {
 	// - Disable ECHO (child shell handles echoing via PTY)
 	// - Disable ICANON (pass input byte-by-byte, not line-buffered)
 	// - Keep OPOST enabled (so \n from PTY output is converted to \r\n on stdout)
-	// - Keep ISIG enabled (so Ctrl+C still sends SIGINT)
+	// - Keep ISIG enabled; Run's SIGINT handler forwards Ctrl+C into the PTY
 	fd := int(os.Stdin.Fd())
 	oldTermios, err := unix.IoctlGetTermios(fd, ioctlReadTermios)
 	if err != nil {
@@ -175,7 +177,8 @@ func (s *PTYShell) Run() error {
 	newTermios := *oldTermios
 	// Input: disable echo and canonical mode
 	newTermios.Lflag &^= unix.ECHO | unix.ECHONL | unix.ICANON
-	// Input: keep ISIG so Ctrl+C/Ctrl+Z still work
+	// Input: keep ISIG. The foreground process is this proxy, so its SIGINT
+	// handler must translate Ctrl+C back into input on the inner PTY.
 	// Output: keep OPOST so \n → \r\n translation works for stdout
 	// Set minimum bytes to read = 1, timeout = 0
 	newTermios.Cc[unix.VMIN] = 1
@@ -193,13 +196,6 @@ func (s *PTYShell) Run() error {
 	// Handle SIGTERM / SIGHUP so that container stops, `kill <pid>`,
 	// and terminal-window-closed events all get a chance to flush the
 	// in-memory conversation to disk before the process dies.
-	//
-	// SIGINT is intentionally NOT handled here: inside an AI query
-	// chat_mode.go installs its own SIGINT handler that maps Ctrl+C to
-	// "cancel current turn" rather than "exit the program", and we
-	// don't want to compete with it. When the user actually wants to
-	// quit the shell they type `exit`, which goes through the normal
-	// cmd.Process.Wait() return path below and triggers defer s.cleanup().
 	termSig := make(chan os.Signal, 1)
 	signal.Notify(termSig, syscall.SIGTERM, syscall.SIGHUP)
 	async.GoSafe(func() {
@@ -216,6 +212,26 @@ func (s *PTYShell) Run() error {
 		s.hangupShell()
 	})
 	defer signal.Stop(termSig)
+
+	// With ISIG enabled on the outer terminal, Ctrl+C is consumed by the
+	// kernel and delivered only to this foreground process group. The inner
+	// shell runs in its own session and never sees that signal. Translate it
+	// back into the Ctrl+C byte on the PTY master so the inner line discipline
+	// delivers SIGINT to its own foreground job and echoes ^C normally. AI
+	// queries keep the signal for chat_mode.go's cancel/force-cancel handler.
+	interruptSig := make(chan os.Signal, 4)
+	signal.Notify(interruptSig, syscall.SIGINT)
+	async.GoSafe(func() {
+		for {
+			select {
+			case <-interruptSig:
+				s.forwardInterrupt()
+			case <-s.done:
+				return
+			}
+		}
+	})
+	defer signal.Stop(interruptSig)
 
 	// Start bidirectional IO
 	go s.forwardPTYOutput(int32(ptyFile.Fd()))
@@ -405,6 +421,10 @@ func (s *PTYShell) pollStdin() bool {
 // eofChar is Ctrl-D, forwarded to the PTY when terminal input ends.
 const eofChar = byte(0x04)
 
+// interruptChar is Ctrl-C, forwarded into the inner PTY when the outer
+// terminal turns a keypress into SIGINT for this proxy process.
+const interruptChar = byte(0x03)
+
 // endOfInput runs when stdin can no longer deliver input. An interactive
 // shell finishes the command in flight and exits at the next prompt, which
 // ends the session the way typing exit does. Without this the process idled
@@ -550,10 +570,16 @@ func (s *PTYShell) forwardStdinPOSIX() {
 			return
 		default:
 		}
+		if s.processInterrupt(&line) {
+			continue
+		}
 
 		// Wait until stdin is readable via poll(2). If the wake pipe fires
 		// (pause requested), pollStdin returns false and we block until resumed.
 		if !s.pollStdin() {
+			if s.processInterrupt(&line) {
+				continue
+			}
 			resumeCh := s.getResumeChannel()
 			if resumeCh == nil {
 				continue
@@ -582,7 +608,7 @@ func (s *PTYShell) forwardStdinPOSIX() {
 			s.ptyFile.Write(forward)
 		}
 		if echo != "" {
-			fmt.Fprint(os.Stdout, echo)
+			_, _ = fmt.Fprint(os.Stdout, echo)
 		}
 		if raw != "" {
 			cmd, args, prefixed := ParseAiCommandWithPrefix(raw)
@@ -595,6 +621,46 @@ func (s *PTYShell) forwardStdinPOSIX() {
 func (s *PTYShell) writeToPTY(data []byte) {
 	if s.ptyFile != nil {
 		s.ptyFile.Write(data)
+	}
+}
+
+// forwardInterrupt translates SIGINT received by the outer terminal into
+// Ctrl+C for the PTY-owned shell. During an AI query the same signal is
+// handled by chat_mode.go, which cancels the turn instead of interrupting the
+// underlying shell.
+func (s *PTYShell) forwardInterrupt() {
+	s.mu.Lock()
+	aiQueryActive := s.agentCancel != nil
+	s.mu.Unlock()
+	if aiQueryActive {
+		return
+	}
+	if s.adapter != nil && s.adapter.InjectMethod() == InjectViaStdin {
+		select {
+		case s.interruptCh <- struct{}{}:
+		default:
+		}
+		if s.wakeW != nil {
+			_, _ = s.wakeW.Write([]byte{1})
+		}
+		return
+	}
+	s.writeToPTY([]byte{interruptChar})
+}
+
+func (s *PTYShell) processInterrupt(line *posixLine) bool {
+	select {
+	case <-s.interruptCh:
+		forward, echo, _ := line.route(interruptChar)
+		if len(forward) != 0 {
+			s.writeToPTY(forward)
+		}
+		if echo != "" {
+			_, _ = fmt.Fprint(os.Stdout, echo)
+		}
+		return true
+	default:
+		return false
 	}
 }
 
