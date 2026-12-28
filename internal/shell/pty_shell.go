@@ -213,15 +213,12 @@ func (s *PTYShell) Run() error {
 		fmt.Fprintf(os.Stderr, "\n%s[!] Received %s, saving session and shutting down...%s\n",
 			colorYellow, sig, colorReset)
 		s.cleanup()
-		// Kick the underlying shell so cmd.Process.Wait() returns.
-		if s.cmd != nil {
-			_ = s.cmd.Signal(syscall.SIGTERM)
-		}
+		s.hangupShell()
 	})
 	defer signal.Stop(termSig)
 
 	// Start bidirectional IO
-	go s.forwardPTYOutput()
+	go s.forwardPTYOutput(int32(ptyFile.Fd()))
 	go s.forwardStdinToPTY()
 
 	// Wait for the shell process to exit
@@ -250,6 +247,24 @@ func (s *PTYShell) cleanup() {
 // proceeding with shutdown. We prefer eventual exit over a hung
 // process if (e.g.) the LLM endpoint is unreachable.
 const shutdownGracePeriod = 5 * time.Second
+
+// shellExitGrace bounds how long the signal path waits for the shell to
+// leave on its own once cleanup has closed the PTY master. The terminal
+// Job allows two seconds before SIGKILL, so this has to stay shorter.
+var shellExitGrace = time.Second
+
+// hangupShell makes cmd.Process.Wait() return after cleanup closed the PTY
+// master. The kernel hangup alone reaches ordinary shells, but interactive
+// bash, zsh and busybox ash ignore SIGTERM, so follow up with SIGHUP and,
+// past the grace period, kill the shell. Before this, the process outlived
+// its terminal on SIGTERM, SIGHUP and window close.
+func (s *PTYShell) hangupShell() {
+	if s.cmd == nil {
+		return
+	}
+	_ = s.cmd.Signal(syscall.SIGHUP)
+	time.AfterFunc(shellExitGrace, func() { _ = s.cmd.Kill() })
+}
 
 func (s *PTYShell) doCleanup() {
 	// 1. Persist the current conversation FIRST, while the agent and
@@ -380,19 +395,39 @@ func (s *PTYShell) pollStdin() bool {
 			return false
 		}
 
-		// Stdin is readable
-		if fds[0].Revents&unix.POLLIN != 0 {
+		// A hung-up or failed stdin counts as readable: Read reports the end.
+		if fds[0].Revents&(unix.POLLIN|unix.POLLHUP|unix.POLLERR|unix.POLLNVAL) != 0 {
 			return true
 		}
 	}
 }
 
+// eofChar is Ctrl-D, forwarded to the PTY when terminal input ends.
+const eofChar = byte(0x04)
+
+// endOfInput runs when stdin can no longer deliver input. An interactive
+// shell finishes the command in flight and exits at the next prompt, which
+// ends the session the way typing exit does. Without this the process idled
+// forever once its terminal went away without a SIGHUP, such as a closed
+// exec stream or a pipe that reached EOF.
+func (s *PTYShell) endOfInput() {
+	s.writeToPTY([]byte{eofChar})
+}
+
 // --- IO Forwarding ---
 
-// forwardPTYOutput reads from the PTY and writes to stdout.
-// It intercepts OSC 777 sequences for AI command handling.
-func (s *PTYShell) forwardPTYOutput() {
+// forwardPTYOutput reads from the PTY and writes to stdout, intercepting
+// OSC 777 sequences for AI command handling. fd is the master descriptor,
+// which the caller captures before starting this goroutine: Fd() switches
+// the file to blocking mode and must not overlap Close().
+func (s *PTYShell) forwardPTYOutput(fd int32) {
 	buf := make([]byte, 16384)
+	// Poll before every read and never idle inside Read. File.Close only
+	// releases the descriptor once in-flight I/O returns, and the shell only
+	// sees the hangup once the descriptor is really closed. A reader parked in
+	// Read therefore waits for the shell while cleanup waits for the reader,
+	// and Wait() never returns.
+	fds := []unix.PollFd{{Fd: fd, Events: unix.POLLIN}}
 	for {
 		select {
 		case <-s.done:
@@ -400,11 +435,29 @@ func (s *PTYShell) forwardPTYOutput() {
 		default:
 		}
 
+		// The bounded wait also notices a descriptor that was closed and
+		// handed to something else.
+		if _, err := unix.Poll(fds, 250); err != nil {
+			if err == unix.EINTR {
+				continue
+			}
+			return
+		}
+		if fds[0].Revents&unix.POLLNVAL != 0 {
+			return
+		}
+		if fds[0].Revents&(unix.POLLIN|unix.POLLHUP|unix.POLLERR) == 0 {
+			continue
+		}
+
 		n, err := s.ptyFile.Read(buf)
 		if err != nil {
 			return
 		}
 		if n == 0 {
+			if fds[0].Revents&(unix.POLLHUP|unix.POLLERR) != 0 {
+				return
+			}
 			continue
 		}
 
@@ -466,6 +519,7 @@ func (s *PTYShell) forwardStdinToPTY() {
 
 		n, err := os.Stdin.Read(buf)
 		if err != nil {
+			s.endOfInput()
 			return
 		}
 		if n == 0 {
@@ -514,6 +568,7 @@ func (s *PTYShell) forwardStdinPOSIX() {
 
 		n, err := os.Stdin.Read(buf)
 		if err != nil || n == 0 {
+			s.endOfInput()
 			return
 		}
 
