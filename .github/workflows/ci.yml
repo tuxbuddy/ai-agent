@@ -22,6 +22,8 @@ jobs:
           cache: true
       - name: oekit version matrix drift check
         run: bash scripts/check-oekit-drift.sh
+      - name: Markdown relative links
+        run: python3 scripts/check-markdown-links.py
 
   test:
     name: Test (${{ matrix.os }})
