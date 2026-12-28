@@ -87,10 +87,10 @@ jail.
 
 ## Pull requests
 
-1. Create a feature branch from `master`.
+1. Create a feature branch from `main`.
 2. Make your changes with tests.
 3. Run the commands above.
-4. Open a merge request against `main`. Fill in the description: motivation,
+4. Open a pull request against `main`. Fill in the description: motivation,
    summary of changes, screenshots/log excerpts where relevant.
 5. A maintainer will review. Expect at least one round of feedback.
 6. Squash-merge is the default; keep the final commit message clean.
@@ -99,4 +99,4 @@ jail.
 
 By submitting a contribution you agree to license it under the same terms as this
 project: **GNU General Public License v2.0** (see [`LICENSE`](./LICENSE)), consistent
-with [oc-manager](../oc-manager/LICENSE).
+with the upstream ocai-agent project (GPL-2.0).
