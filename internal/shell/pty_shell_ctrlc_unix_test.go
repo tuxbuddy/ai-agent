@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -25,8 +24,8 @@ func TestPTYShellCtrlCProcessHelper(t *testing.T) {
 	if os.Getenv(ctrlCHelperEnv) != "1" {
 		return
 	}
-	configPath := filepath.Join(os.Getenv("HOME"), ".ai_agent", "config.yaml")
-	shell, err := NewPTYShell(configPath, os.Getenv("SHELL"))
+	// A PTY signal test needs no agent or discovery of installed tools.
+	shell, err := NewPTYShell("", os.Getenv("SHELL"))
 	if err != nil {
 		t.Fatalf("NewPTYShell: %v", err)
 	}
@@ -74,9 +73,11 @@ func TestPTYShellRunForwardsCtrlCToInnerShell(t *testing.T) {
 	go func() { _, _ = io.Copy(output, terminal) }()
 	waitForPTYText(t, output, "Shell: bash", 5*time.Second)
 
-	// Confirm the inner shell is accepting commands. Split the literal marker
-	// across printf arguments so the echoed command cannot satisfy the wait.
-	if _, err := io.WriteString(terminal, "printf 'INITIAL_%s\\n' READY\r"); err != nil {
+	// Check the signal in the inner shell. Bash 3.2 on macOS can redraw its
+	// prompt on SIGINT without echoing ^C. Split both markers across printf
+	// arguments so the terminal echo cannot satisfy either wait.
+	const arm = `trap 'printf "INT_%s\n" RECEIVED' INT; printf 'INITIAL_%s\n' READY`
+	if _, err := io.WriteString(terminal, arm+"\r"); err != nil {
 		t.Fatalf("write initial command: %v", err)
 	}
 	waitForPTYText(t, output, "INITIAL_READY", 3*time.Second)
@@ -87,7 +88,7 @@ func TestPTYShellRunForwardsCtrlCToInnerShell(t *testing.T) {
 	if _, err := terminal.Write([]byte{interruptChar}); err != nil {
 		t.Fatalf("write Ctrl+C: %v", err)
 	}
-	waitForPTYText(t, output, "^C", 3*time.Second)
+	waitForPTYText(t, output, "INT_RECEIVED", 3*time.Second)
 
 	select {
 	case <-exited:
