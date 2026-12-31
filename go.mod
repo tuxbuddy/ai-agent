@@ -10,11 +10,11 @@ require (
 	github.com/oagentkit/agent v0.18.3
 	github.com/oagentkit/guardx v0.34.0
 	github.com/oagentkit/textx v0.16.0
-	github.com/oekit/authx v0.24.0
-	github.com/oekit/concurrency v0.55.0
-	github.com/oekit/core v0.25.0
+	github.com/oekit/authx v0.26.2
+	github.com/oekit/concurrency v0.55.7
+	github.com/oekit/core v0.25.5
 	github.com/oekit/logx/sink v0.1.4
-	github.com/oekit/pkg v0.88.1
+	github.com/oekit/pkg v0.94.3
 	github.com/tuxbuddy/manage-service/sdk v0.2.0
 	github.com/yi-nology/goagent-kernel v0.101.0
 	github.com/yi-nology/goagent-runtime v0.21.4
@@ -36,7 +36,7 @@ require (
 	github.com/lucasb-eyer/go-colorful v1.4.1 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/oagentkit/promptx v0.12.1 // indirect
-	github.com/oekit/logx v0.19.0 // indirect
+	github.com/oekit/logx v0.20.1 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
 	github.com/xo/terminfo v1.3.1 // indirect
 	gopkg.in/check.v1 v1.0.0-20201130134442-10cb98267c6c // indirect
