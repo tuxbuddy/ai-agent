@@ -2,6 +2,11 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.2.1] - 2027-01-01
+
+### 依赖
+- oekit 升级：BOM v0.18.15 兼容快照 + 各模块 latest 补丁（pkg v0.94.4 / core v0.25.6 / logx v0.20.2 / authx v0.26.3 / concurrency v0.55.8）
+
 ## [2.2.0] - 2026-12-18
 
 ### 新增
